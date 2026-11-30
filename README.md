@@ -22,7 +22,7 @@ Voor de verdeling van de taken maken wij gebruik van **GitHub Issues** en werken
 [Liesbeth van Rijswijk wilt georganiseerd mailen kunnen zien en meerdere mails tegelijk sturen ]
 
 ## Hoofdissues
-- [D) Klantvraag en ontwerp](https://github.com/TEAM/REPO/issues/NUMMER-D)
+- [D) Klantvraag en ontwerp](https://github.com/nolanjayw-lang/Clavis/issues/9)
 - [E) Bouw en eerste tests](https://github.com/TEAM/REPO/issues/NUMMER-E)
 - [I) Verbetering en hertests](https://github.com/TEAM/REPO/issues/NUMMER-I)
 - [M) Uitleg en samenwerking](https://github.com/TEAM/REPO/issues/NUMMER-M)
