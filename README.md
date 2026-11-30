@@ -15,3 +15,23 @@ Hieronder staat het overzicht van ons projectteam, inclusief de verdeling van de
 
 ## Werkwijze & Planning
 Voor de verdeling van de taken maken wij gebruik van **GitHub Issues** en werken we met **Mijlpalen (Milestones)**. Elke rol heeft zijn eigen specifieke taken toegewezen gekregen in de repository.
+
+# [Eazymail]
+
+## Klantwens
+[Liesbeth van Rijswijk wilt georganiseerd mailen kunnen zien en meerdere mails tegelijk sturen ]
+
+## Hoofdissues
+- [D) Klantvraag en ontwerp](https://github.com/TEAM/REPO/issues/NUMMER-D)
+- [E) Bouw en eerste tests](https://github.com/TEAM/REPO/issues/NUMMER-E)
+- [I) Verbetering en hertests](https://github.com/TEAM/REPO/issues/NUMMER-I)
+- [M) Uitleg en samenwerking](https://github.com/TEAM/REPO/issues/NUMMER-M)
+
+## Zo gebruik je het
+1. [Waar begin je?]
+2. [Wat doe je en wat zie je daarna?]
+
+## Code en demo
+- [Broncode](https://github.com/TEAM/REPO)
+- [Open de demo](https://JULLIE-DEMO)
+
