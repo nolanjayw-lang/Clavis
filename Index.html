@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="nl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EASYMAIL — Slimme AI E-mail Sorter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        oled: '#000000',
+                        surface: '#0a0a0c',
+                        surfaceHover: '#141418',
+                        borderDark: '#1f1f24'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        html.theme-midnight body, html.theme-midnight main { background-color: #050a18 !important; }
+        html.theme-midnight aside, html.theme-midnight header { background-color: #0a1229 !important; border-color: #162347 !important; }
+        html.theme-midnight .bg-oled { background-color: #050a18 !important; }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-oled text-gray-900 dark:text-zinc-100 font-sans antialiased transition-colors duration-300 h-screen overflow-hidden flex flex-col">
+
+    <div class="flex flex-1 h-full overflow-hidden relative">
+
+        <!-- LINKER ZIJBALK -->
+        <aside id="ai-sidebar" class="w-full md:w-72 bg-white dark:bg-surface border-r border-gray-200 dark:border-borderDark flex flex-col p-4 z-30 hidden md:flex overflow-y-auto no-scrollbar">
+            
+            <!-- JOUW NIEUWE EASYMAIL LOGO -->
+            <div class="flex items-center justify-between mb-6 px-1">
+                <div class="flex items-center gap-3">
+                    <!-- Custom SVG van het blauwe papieren vliegtuigje -->
+                    <div class="w-11 h-11 rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 flex items-center justify-center p-1.5 shadow-md shrink-0">
+                        <svg viewBox="0 0 120 110" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Gestippelde vliegroute -->
+                            <path d="M18 68 C 28 84, 48 88, 60 76" stroke="#1178E5" stroke-width="6" stroke-linecap="round" stroke-dasharray="10 10"/>
+                            <!-- Linkervleugel -->
+                            <path d="M32 54 L104 12 L56 68 Z" fill="#1884F7"/>
+                            <!-- Middenvouw (donkerblauw) -->
+                            <path d="M56 68 L104 12 L68 74 L60 88 Z" fill="#0B5EC2"/>
+                            <!-- Onderste vleugelklep -->
+                            <path d="M68 74 L60 88 L76 78 Z" fill="#52A8FF"/>
+                            <!-- Rechtervleugel -->
+                            <path d="M68 74 L104 12 L84 82 Z" fill="#147CEB"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="font-extrabold text-lg tracking-wide block leading-none text-[#147CEB]">EASYMAIL</span>
+                        <span class="text-[11px] text-gray-400 dark:text-zinc-500">AI Smart Inbox</span>
+                    </div>
+                </div>
+                <button onclick="openComposeModal()" title="Nieuw bericht" class="p-2 rounded-xl bg-[#147CEB] hover:bg-blue-500 text-white shadow-md transition-all">
+                    <i data-lucide="square-pen" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Navigatie -->
+            <nav class="space-y-1 mb-5">
+                <button onclick="filterCategory('all')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                    <span class="flex items-center gap-2.5">
+                        <i data-lucide="inbox" class="w-4 h-4"></i>
+                        <span>Inbox</span>
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <span id="sidebar-unread-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#147CEB] text-white">0 nieuw</span>
+                        <span id="sidebar-count" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-500/15">0</span>
+                    </div>
+                </button>
+                <button onclick="laadGmailData()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-surfaceHover transition-colors">
+                    <span class="flex items-center gap-2.5">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span>Synchroniseren</span>
+                    </span>
+                </button>
+            </nav>
+
+            <div class="border-t border-gray-200 dark:border-borderDark my-1"></div>
+
+            <!-- Permanent Opgeslagen Contacten -->
+            <div class="mt-4 mb-4">
+                <div class="flex items-center justify-between px-1 mb-2">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">Opgeslagen Contacten</h2>
+                    <button onclick="openContactModal()" class="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1 font-medium">
+                        <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                        <span>Toevoegen</span>
+                    </button>
+                </div>
+                <div id="sidebar-contacts" class="space-y-1 max-h-40 overflow-y-auto no-scrollbar">
+                    <p class="text-[11px] text-zinc-500 px-2 py-1">Contacten laden...</p>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-200 dark:border-borderDark my-1"></div>
+
+            <!-- AI Assistent Box -->
+            <div class="mt-4 flex-1 flex flex-col">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500 mb-2 px-1">AI Sorter Assistent</h2>
+
+                <div class="bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-2xl p-3 focus-within:ring-2 focus-within:ring-blue-500 transition-all">
+                    <textarea id="ai-input" rows="2" placeholder="Typ bijv: 'school', 'spam' of 'socials'..." class="w-full bg-transparent text-xs resize-none focus:outline-none text-gray-800 dark:text-zinc-200 placeholder-gray-400 dark:placeholder-zinc-500"></textarea>
+                    <div class="flex items-center justify-end pt-2 mt-1 border-t border-gray-200 dark:border-zinc-900">
+                        <button onclick="runAiFilter()" class="bg-[#147CEB] hover:bg-blue-500 text-white text-xs font-medium px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all">
+                            <i data-lucide="sparkles" class="w-3 h-3"></i>
+                            <span>Filter</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ingelogd Account Onderin -->
+            <div class="mt-4 pt-3 border-t border-gray-200 dark:border-borderDark flex items-center gap-2.5 px-1">
+                <div class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></div>
+                <span id="user-email-display" class="text-xs text-gray-500 dark:text-zinc-400 truncate">Verbinden met Gmail...</span>
+            </div>
+        </aside>
+
+        <!-- HOOFDSCHERM -->
+        <main class="flex-1 flex flex-col bg-white dark:bg-oled overflow-hidden min-w-0">
+            
+            <!-- Top Header -->
+            <header class="h-16 border-b border-gray-200 dark:border-borderDark px-4 md:px-6 flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <button onclick="toggleSidebar()" class="md:hidden p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-surface">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <span class="font-semibold text-base">Inbox</span>
+                </div>
+
+                <!-- Zoekbalk -->
+                <div class="flex-1 max-w-lg">
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500"></i>
+                        <input type="text" id="search-input" onkeyup="renderEmails()" placeholder="Zoek op afzender, onderwerp of tekst..." class="w-full bg-gray-100 dark:bg-surface border border-transparent focus:border-blue-500 rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none transition-all">
+                    </div>
+                </div>
+
+                <!-- Rechter Acties -->
+                <div class="flex items-center gap-2">
+                    <button onclick="allesMarkerenAlsGelezen()" title="Alles markeren als gelezen" class="px-3 py-2 rounded-xl bg-gray-100 dark:bg-surface hover:bg-gray-200 dark:hover:bg-surfaceHover border border-gray-200 dark:border-borderDark text-xs font-medium text-gray-700 dark:text-zinc-300 flex items-center gap-1.5 transition-all">
+                        <i data-lucide="check-check" class="w-4 h-4 text-blue-400"></i>
+                        <span class="hidden lg:inline">Alles gelezen</span>
+                    </button>
+
+                    <button onclick="openContactModal()" title="Nieuw contact opslaan" class="p-2.5 rounded-xl bg-gray-100 dark:bg-surface hover:bg-gray-200 dark:hover:bg-surfaceHover border border-gray-200 dark:border-borderDark transition-all">
+                        <i data-lucide="user-plus" class="w-4 h-4 text-emerald-400"></i>
+                    </button>
+
+                    <button onclick="cycleTheme()" title="Wissel thema (Zwart / Midnight / Licht)" class="p-2.5 rounded-xl bg-gray-100 dark:bg-surface hover:bg-gray-200 dark:hover:bg-surfaceHover border border-gray-200 dark:border-borderDark transition-all">
+                        <i id="theme-icon" data-lucide="moon" class="w-4 h-4 text-blue-400"></i>
+                    </button>
+
+                    <button onclick="openComposeModal()" class="bg-[#147CEB] hover:bg-blue-500 text-white px-3.5 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition-all shadow-sm">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span>Opstellen</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Categorie Tabs -->
+            <div class="border-b border-gray-200 dark:border-borderDark px-4 md:px-6 flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0 bg-gray-50/50 dark:bg-surface/60">
+                <button onclick="filterCategory('all')" data-tab="all" class="tab-btn flex items-center gap-2 px-3 py-3 text-xs font-medium border-b-2 border-blue-500 text-blue-600 dark:text-blue-400 whitespace-nowrap">
+                    <i data-lucide="layers" class="w-3.5 h-3.5"></i><span>Alles</span>
+                    <span id="count-all" class="text-[11px] px-1.5 py-0.5 rounded-full bg-blue-500/15">0</span>
+                </button>
+                <button onclick="filterCategory('school')" data-tab="school" class="tab-btn flex items-center gap-2 px-3 py-3 text-xs font-medium border-b-2 border-transparent text-gray-500 dark:text-zinc-400 hover:text-zinc-200 whitespace-nowrap">
+                    <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-cyan-400"></i><span>School</span>
+                    <span id="count-school" class="text-[11px] px-1.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-900">0</span>
+                </button>
+                <button onclick="filterCategory('security')" data-tab="security" class="tab-btn flex items-center gap-2 px-3 py-3 text-xs font-medium border-b-2 border-transparent text-gray-500 dark:text-zinc-400 hover:text-zinc-200 whitespace-nowrap">
+                    <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-rose-500"></i><span>Security</span>
+                    <span id="count-security" class="text-[11px] px-1.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-900">0</span>
+                </button>
+                <button onclick="filterCategory('business')" data-tab="business" class="tab-btn flex items-center gap-2 px-3 py-3 text-xs font-medium border-b-2 border-transparent text-gray-500 dark:text-zinc-400 hover:text-zinc-200 whitespace-nowrap">
+                    <i data-lucide="briefcase" class="w-3.5 h-3.5 text-blue-500"></i><span>Business</span>
+                    <span id="count-business" class="text-[11px] px-1.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-900">0</span>
+                </button>
+                <button onclick="filterCategory('personal')" data-tab="personal" class="tab-btn flex items-center gap-2 px-3 py-3 text-xs font-medium border-b-2 border-transparent text-gray-500 dark:text-zinc-400 hover:text-zinc-200 whitespace-nowrap">
+                    <i data-lucide="user" class="w-3.5 h-3.5 text-emerald-500"></i><span>Personal</span>
+                    <span id="count-personal" class="text-[11px] px-1.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-900">0</span>
+                </button>
+                <button onclick="filterCategory('socials')" data-tab="socials" class="tab-btn flex items-center gap-2 px-3 py-3 text-xs font-medium border-b-2 border-transparent text-gray-500 dark:text-zinc-400 hover:text-zinc-200 whitespace-nowrap">
+                    <i data-lucide="at-sign" class="w-3.5 h-3.5 text-pink-500"></i><span>Socials</span>
+                    <span id="count-socials" class="text-[11px] px-1.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-900">0</span>
+                </button>
+                <button onclick="filterCategory('promotions')" data-tab="promotions" class="tab-btn flex items-center gap-2 px-3 py-3 text-xs font-medium border-b-2 border-transparent text-gray-500 dark:text-zinc-400 hover:text-zinc-200 whitespace-nowrap">
+                    <i data-lucide="tag" class="w-3.5 h-3.5 text-purple-500"></i><span>Promotions</span>
+                    <span id="count-promotions" class="text-[11px] px-1.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-900">0</span>
+                </button>
+                <button onclick="filterCategory('spam')" data-tab="spam" class="tab-btn flex items-center gap-2 px-3 py-3 text-xs font-medium border-b-2 border-transparent text-gray-500 dark:text-zinc-400 hover:text-zinc-200 whitespace-nowrap">
+                    <i data-lucide="alert-octagon" class="w-3.5 h-3.5 text-amber-500"></i><span>Spam</span>
+                    <span id="count-spam" class="text-[11px] px-1.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-900">0</span>
+                </button>
+            </div>
+
+            <!-- Status Notificatie Balk -->
+            <div id="status-banner" class="px-6 py-2 bg-blue-500/10 border-b border-blue-500/20 text-xs text-blue-600 dark:text-blue-300 flex items-center justify-between hidden">
+                <span id="status-text" class="flex items-center gap-2"></span>
+                <button onclick="document.getElementById('status-banner').classList.add('hidden')" class="hover:underline text-[11px]">Sluiten</button>
+            </div>
+
+            <!-- E-mail Lijst -->
+            <div id="email-list" class="flex-1 overflow-y-auto divide-y divide-gray-200 dark:divide-borderDark">
+                <div class="flex flex-col items-center justify-center h-full py-20 text-center">
+                    <div class="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+                    <p class="text-xs text-zinc-500">Je Gmail inbox wordt opgehaald en gesorteerd...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL 1: E-mail Lezen (Inclusief Foto's/HTML, Beantwoorden & Ongelezen zetten) -->
+    <div id="read-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-surface border border-gray-200 dark:border-borderDark rounded-2xl max-w-3xl w-full p-6 shadow-2xl h-[85vh] flex flex-col">
+            <div class="flex items-start justify-between gap-4 pb-4 border-b border-gray-200 dark:border-borderDark shrink-0">
+                <div>
+                    <span id="read-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium border mb-2"></span>
+                    <h3 id="read-subject" class="text-base font-semibold"></h3>
+                    <p id="read-sender" class="text-xs text-zinc-400 mt-1"></p>
+                </div>
+                <button onclick="closeReadModal()" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-zinc-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Iframe toont foto's en opmaak uit de mail veilig op witte achtergrond -->
+            <div class="flex-1 my-3 rounded-xl overflow-hidden bg-white border border-gray-200 dark:border-zinc-800 flex flex-col">
+                <iframe id="read-html-frame" class="w-full flex-1 border-0 bg-white"></iframe>
+                <!-- Eventuele meegestuurde afbeeldingsbijlagen -->
+                <div id="read-attachments" class="hidden p-3 bg-gray-100 border-t border-gray-200 flex flex-wrap gap-3 max-h-40 overflow-y-auto"></div>
+            </div>
+
+            <!-- Actieknoppen onderaan leesvenster -->
+            <div class="pt-3 border-t border-gray-200 dark:border-borderDark flex flex-wrap justify-between items-center gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <button id="read-reply-btn" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-[#147CEB] hover:bg-blue-500 text-white flex items-center gap-1.5">
+                        <i data-lucide="reply" class="w-3.5 h-3.5"></i><span>Beantwoorden</span>
+                    </button>
+                    <button id="read-unread-btn" class="px-3 py-2 rounded-xl text-xs font-medium bg-gray-100 dark:bg-zinc-800 hover:bg-zinc-700 text-gray-700 dark:text-zinc-200 flex items-center gap-1.5">
+                        <i data-lucide="mail" class="w-3.5 h-3.5 text-blue-400"></i><span>Markeer als ongelezen</span>
+                    </button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="read-delete-btn" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-400 hover:bg-rose-500/10 flex items-center gap-1.5">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Verwijderen</span>
+                    </button>
+                    <button onclick="closeReadModal()" class="px-4 py-2 rounded-xl text-xs font-medium bg-zinc-800 text-white hover:bg-zinc-700">Sluiten</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Nieuw Bericht Opstellen -->
+    <div id="compose-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-surface border border-gray-200 dark:border-borderDark rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 id="compose-title" class="text-base font-semibold flex items-center gap-2">
+                    <i data-lucide="send" class="w-4 h-4 text-blue-400"></i>
+                    <span>Nieuw bericht versturen</span>
+                </h3>
+                <button onclick="closeComposeModal()" class="text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="compose-contact-picker" class="mb-3 hidden">
+                <p class="text-[11px] text-zinc-400 mb-1.5">Klik op een opgeslagen contact om toe te voegen:</p>
+                <div id="compose-contact-chips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-400 mb-1">Aan (Hoofdontvangers)</label>
+                    <input type="text" id="compose-to" placeholder="naam1@gmail.com, naam2@gmail.com (leeg = naar jezelf)" class="w-full bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500">
+                    <p class="text-[11px] text-zinc-500 mt-1 px-1">Meerdere mensen? Zet een komma (,) tussen de e-mailadressen.</p>
+                </div>
+
+                <div class="p-3 rounded-xl bg-gray-50/70 dark:bg-oled/80 border border-gray-200 dark:border-borderDark space-y-2.5">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-[11px] font-semibold text-blue-400">CC — Openbare kopie</label>
+                            <span class="text-[10px] text-zinc-500">Iedereen ziet elkaars e-mailadres</span>
+                        </div>
+                        <input type="text" id="compose-cc" placeholder="Bijv: groepsgenoot@gmail.com (optioneel)" class="w-full bg-white dark:bg-surface border border-gray-200 dark:border-borderDark rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-[11px] font-semibold text-emerald-400">BCC — Verborgen kopie</label>
+                            <span class="text-[10px] text-zinc-500">Niemand ziet wie er in BCC staat (privacy)</span>
+                        </div>
+                        <input type="text" id="compose-bcc" placeholder="Bijv: docent@school.nl (optioneel)" class="w-full bg-white dark:bg-surface border border-gray-200 dark:border-borderDark rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <input type="text" id="compose-subject" placeholder="Onderwerp" class="w-full bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500">
+                <textarea id="compose-body" rows="4" placeholder="Schrijf je bericht..." class="w-full bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-xl p-3.5 text-sm focus:outline-none focus:border-blue-500"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 mt-5">
+                <button onclick="closeComposeModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-500 hover:bg-zinc-900">Annuleren</button>
+                <button id="send-btn" onclick="stuurEchteMail()" class="bg-[#147CEB] hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                    <span>Versturen</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Nieuw Contact Opslaan -->
+    <div id="contact-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-surface border border-gray-200 dark:border-borderDark rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-semibold flex items-center gap-2">
+                    <i data-lucide="user-plus" class="w-4 h-4 text-emerald-400"></i>
+                    <span>Contact opslaan</span>
+                </h3>
+                <button onclick="closeContactModal()" class="text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-zinc-400 mb-3">Wordt veilig opgeslagen in je Google-account, zodat je contacten altijd bewaard blijven.</p>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">Naam</label>
+                    <input type="text" id="contact-name" placeholder="Bijv: Daan (Groepsgenoot)" class="w-full bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">E-mailadres</label>
+                    <input type="email" id="contact-email" placeholder="daan@gmail.com" class="w-full bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-5">
+                <button onclick="closeContactModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-500 hover:bg-zinc-900">Annuleren</button>
+                <button onclick="saveContact()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-xs font-medium">Opslaan</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        let emails = [];
+        let contacts = [];
+        let currentCategory = 'all';
+        let currentTheme = 'dark';
+
+        const categoryConfig = {
+            school: { label: "School", badgeClass: "bg-cyan-500/15 text-cyan-400 border-cyan-500/30", avatar: "bg-cyan-500/20 text-cyan-400", icon: "graduation-cap" },
+            security: { label: "Security", badgeClass: "bg-rose-500/15 text-rose-400 border-rose-500/30", avatar: "bg-rose-500/20 text-rose-400", icon: "shield-alert" },
+            business: { label: "Business", badgeClass: "bg-blue-500/15 text-blue-400 border-blue-500/30", avatar: "bg-blue-500/20 text-blue-400", icon: "briefcase" },
+            personal: { label: "Personal", badgeClass: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30", avatar: "bg-emerald-500/20 text-emerald-400", icon: "user" },
+            socials: { label: "Socials", badgeClass: "bg-pink-500/15 text-pink-400 border-pink-500/30", avatar: "bg-pink-500/20 text-pink-400", icon: "at-sign" },
+            promotions: { label: "Promotions", badgeClass: "bg-purple-500/15 text-purple-400 border-purple-500/30", avatar: "bg-purple-500/20 text-purple-400", icon: "tag" },
+            spam: { label: "Spam", badgeClass: "bg-amber-500/15 text-amber-400 border-amber-500/30", avatar: "bg-amber-500/20 text-amber-400", icon: "alert-octagon" }
+        };
+
+        window.onload = laadGmailData;
+
+        // --- CONTACTEN BEHEER ---
+        function renderContacts() {
+            const sidebarContainer = document.getElementById('sidebar-contacts');
+            const chipsContainer = document.getElementById('compose-contact-chips');
+            const pickerWrapper = document.getElementById('compose-contact-picker');
+
+            if (!contacts || contacts.length === 0) {
+                sidebarContainer.innerHTML = `<p class="text-[11px] text-zinc-500 px-2 py-1">Nog geen contacten opgeslagen.</p>`;
+                pickerWrapper.classList.add('hidden');
+                return;
+            }
+
+            sidebarContainer.innerHTML = contacts.map((c, index) => `
+                <div class="group flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-surfaceHover text-xs">
+                    <button onclick="mailNaarContact('${c.email}')" class="flex items-center gap-2 truncate text-left flex-1" title="Mail sturen naar ${c.email}">
+                        <span class="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center text-[10px] font-bold shrink-0">${c.name.charAt(0).toUpperCase()}</span>
+                        <span class="truncate text-gray-700 dark:text-zinc-300">${c.name}</span>
+                    </button>
+                    <button onclick="deleteContact(${index})" title="Verwijder contact" class="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 p-1">
+                        <i data-lucide="x" class="w-3 h-3"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            pickerWrapper.classList.remove('hidden');
+            chipsContainer.innerHTML = contacts.map(c => `
+                <button type="button" onclick="voegContactToeAanVeld('${c.email}')" class="px-2.5 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/30 text-blue-300 text-[11px] flex items-center gap-1 transition-colors">
+                    <span>+ ${c.name}</span>
+                </button>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function saveContact() {
+            const name = document.getElementById('contact-name').value.trim();
+            const email = document.getElementById('contact-email').value.trim();
+
+            if (!name || !email || !email.includes('@')) {
+                showBanner("Vul een geldige naam en e-mailadres in.");
+                return;
+            }
+
+            contacts.push({ name, email });
+            document.getElementById('contact-name').value = '';
+            document.getElementById('contact-email').value = '';
+            closeContactModal();
+            renderContacts();
+            showBanner(`Contact "${name}" permanent opgeslagen!`);
+            google.script.run.bewaarContactenInAccount(contacts);
+        }
+
+        function deleteContact(index) {
+            contacts.splice(index, 1);
+            renderContacts();
+            google.script.run.bewaarContactenInAccount(contacts);
+        }
+
+        function mailNaarContact(email) {
+            openComposeModal();
+            document.getElementById('compose-to').value = email;
+        }
+
+        function voegContactToeAanVeld(email) {
+            const veld = document.getElementById('compose-to');
+            const huidig = veld.value.trim();
+            if (!huidig) veld.value = email;
+            else if (!huidig.includes(email)) veld.value = huidig + ", " + email;
+        }
+
+        // --- VERBETERDE AI SORTEERDER (HERKENT CHESS.COM & RECLAME ALS SPAM/PROMOTIONS) ---
+        function classifyEmailAI(mail) {
+            if (mail.isGmailSpam) return 'spam';
+            const text = `${mail.afzender} ${mail.emailAdres} ${mail.onderwerp} ${mail.snippet}`.toLowerCase();
+            const htmlLower = (mail.htmlBericht || "").toLowerCase();
+
+            // 1. Spam & ongewenste reclame (inclusief chess.com reclame, casino, crypto, etc.)
+            if (
+                text.includes('chess.com') ||
+                text.includes('gewonnen') ||
+                text.includes('gratis') ||
+                text.includes('crypto') ||
+                text.includes('bitcoin') ||
+                text.includes('casino') ||
+                text.includes('klik direct') ||
+                text.includes('prijs') ||
+                text.includes('diamond membership') ||
+                text.includes('upgrade nu')
+            ) {
+                return 'spam';
+            }
+
+            // 2. School & Studie
+            if (text.includes('school') || text.includes('magister') || text.includes('somtoday') || text.includes('docent') || text.includes('huiswerk') || text.includes('toets') || text.includes('cijfer') || text.includes('opdracht') || text.includes('canvas') || text.includes('teams') || text.includes('.edu')) {
+                return 'school';
+            }
+
+            // 3. Security & Inlogcodes
+            if (text.includes('wachtwoord') || text.includes('inlog') || text.includes('security') || text.includes('verificatie') || text.includes('code') || text.includes('2fa') || text.includes('beveiliging') || text.includes('waarschuwing')) {
+                return 'security';
+            }
+
+            // 4. Socials
+            if (text.includes('instagram') || text.includes('tiktok') || text.includes('snapchat') || text.includes('discord') || text.includes('youtube') || text.includes('spotify') || text.includes('linkedin') || text.includes('twitter') || text.includes('x.com')) {
+                return 'socials';
+            }
+
+            // 5. Business & Bestellingen
+            if (text.includes('factuur') || text.includes('stage') || text.includes('project') || text.includes('vergadering') || text.includes('klant') || text.includes('github') || text.includes('bestelling') || text.includes('verzonden') || text.includes('betaling')) {
+                return 'business';
+            }
+
+            // 6. Promotions / Nieuwsbrieven / Reclame
+            if (
+                text.includes('korting') ||
+                text.includes('nieuwsbrief') ||
+                text.includes('aanbieding') ||
+                text.includes('sale') ||
+                text.includes('actie') ||
+                text.includes('deal') ||
+                text.includes('noreply') ||
+                text.includes('no-reply') ||
+                text.includes('newsletter') ||
+                htmlLower.includes('unsubscribe') ||
+                htmlLower.includes('uitschrijven') ||
+                htmlLower.includes('afmelden')
+            ) {
+                return 'promotions';
+            }
+
+            // 7. Alleen echte persoonlijke berichten blijven over voor Personal
+            return 'personal';
+        }
+
+        function laadGmailData() {
+            const list = document.getElementById('email-list');
+            list.innerHTML = `<div class="flex flex-col items-center justify-center h-full py-20"><div class="w-7 h-7 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mb-3"></div><p class="text-xs text-zinc-500">Inbox en foto's ophalen...</p></div>`;
+
+            google.script.run
+                .withSuccessHandler(function(data) {
+                    document.getElementById('user-email-display').innerText = data.gebruiker || "Gmail Gekoppeld";
+                    contacts = data.contacten || [];
+                    renderContacts();
+
+                    emails = data.emails.map(mail => ({
+                        ...mail,
+                        category: classifyEmailAI(mail)
+                    }));
+                    renderEmails();
+                })
+                .withFailureHandler(function(err) {
+                    list.innerHTML = `<div class="p-8 text-center text-xs text-rose-400">Fout bij laden: ${err.message}</div>`;
+                })
+                .haalDashboardDataOp();
+        }
+
+        function renderEmails() {
+            const listContainer = document.getElementById('email-list');
+            const searchQuery = document.getElementById('search-input').value.toLowerCase();
+            listContainer.innerHTML = '';
+
+            const unreadCount = emails.filter(e => e.ongelezen).length;
+            const unreadBadge = document.getElementById('sidebar-unread-badge');
+            if (unreadCount > 0) {
+                unreadBadge.innerText = `${unreadCount} nieuw`;
+                unreadBadge.classList.remove('hidden');
+            } else {
+                unreadBadge.classList.add('hidden');
+            }
+
+            document.getElementById('count-all').innerText = emails.length;
+            document.getElementById('sidebar-count').innerText = emails.length;
+            ['school', 'security', 'business', 'personal', 'socials', 'promotions', 'spam'].forEach(cat => {
+                document.getElementById(`count-${cat}`).innerText = emails.filter(e => e.category === cat).length;
+            });
+
+            const filtered = emails.filter(e => {
+                const matchCat = currentCategory === 'all' || e.category === currentCategory;
+                const matchSearch = e.afzender.toLowerCase().includes(searchQuery) || e.onderwerp.toLowerCase().includes(searchQuery) || e.snippet.toLowerCase().includes(searchQuery);
+                return matchCat && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `<div class="py-20 text-center text-xs text-zinc-500">Geen e-mails gevonden in deze categorie.</div>`;
+                return;
+            }
+
+            filtered.forEach(mail => {
+                const cat = categoryConfig[mail.category];
+                const heeftFotos = (mail.afbeeldingen && mail.afbeeldingen.length > 0) || (mail.htmlBericht && mail.htmlBericht.includes('<img'));
+                const row = document.createElement('div');
+                
+                row.className = `group flex items-center gap-3 md:gap-4 px-4 md:px-6 py-3.5 cursor-pointer transition-colors ${
+                    mail.ongelezen 
+                    ? 'bg-blue-500/10 hover:bg-blue-500/15 border-l-4 border-l-[#147CEB]' 
+                    : 'opacity-75 hover:opacity-100 hover:bg-gray-50 dark:hover:bg-surfaceHover border-l-4 border-l-transparent'
+                }`;
+                
+                // Klik op de rij opent direct het leesvenster
+                row.addEventListener('click', function() {
+                    openReadModal(mail.id);
+                });
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0 ${mail.ongelezen ? 'bg-[#147CEB] shadow-sm shadow-blue-500' : 'bg-transparent border border-zinc-700'}" title="${mail.ongelezen ? 'Ongelezen' : 'Gelezen'}"></span>
+                        <div class="w-8 h-8 rounded-full ${cat.avatar} flex items-center justify-center font-semibold text-xs shrink-0">
+                            ${mail.afzender.charAt(0).toUpperCase()}
+                        </div>
+                    </div>
+
+                    <div class="w-32 md:w-44 truncate shrink-0 text-sm ${mail.ongelezen ? 'font-bold text-gray-900 dark:text-white' : 'font-normal text-gray-500 dark:text-zinc-400'}">
+                        ${mail.afzender}
+                    </div>
+
+                    <div class="shrink-0">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${cat.badgeClass}">
+                            <i data-lucide="${cat.icon}" class="w-3 h-3"></i>
+                            <span>${cat.label}</span>
+                        </span>
+                    </div>
+
+                    <div class="flex-1 min-w-0 flex items-center gap-2 text-sm truncate">
+                        ${mail.ongelezen ? '<span class="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-[#147CEB] text-white shrink-0">Nieuw</span>' : ''}
+                        ${heeftFotos ? '<i data-lucide="image" class="w-3.5 h-3.5 text-zinc-400 shrink-0" title="Bevat afbeelding(en)"></i>' : ''}
+                        <span class="${mail.ongelezen ? 'font-bold text-gray-900 dark:text-white' : 'font-normal text-gray-600 dark:text-zinc-400'} truncate">${mail.onderwerp}</span>
+                        <span class="text-gray-400 dark:text-zinc-500 truncate hidden sm:inline">— ${mail.snippet}</span>
+                    </div>
+
+                    <div class="shrink-0 flex items-center gap-1.5">
+                        <span class="text-xs ${mail.ongelezen ? 'font-semibold text-blue-400' : 'text-gray-400 dark:text-zinc-500'} group-hover:hidden">${mail.datum}</span>
+                        <button onclick="zetOpOngelezen(event, '${mail.id}')" title="Markeer als ongelezen" class="hidden group-hover:flex p-1.5 rounded-lg text-gray-400 hover:text-blue-400 hover:bg-blue-500/10">
+                            <i data-lucide="mail" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="verwijderMail(event, '${mail.id}')" title="Verwijder" class="hidden group-hover:flex p-1.5 rounded-lg text-gray-400 hover:text-rose-400 hover:bg-rose-500/10">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+                listContainer.appendChild(row);
+            });
+            lucide.createIcons();
+        }
+
+        // --- E-MAIL LEZEN (INCL. FOTO'S & HTML), BEANTWOORDEN & ONGELEZEN ZETTEN ---
+        function openReadModal(mailId) {
+            const mail = emails.find(m => m.id === mailId);
+            if (!mail) return;
+
+            const cat = categoryConfig[mail.category];
+            const badge = document.getElementById('read-badge');
+            badge.className = `inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium border mb-2 ${cat.badgeClass}`;
+            badge.innerHTML = `<i data-lucide="${cat.icon}" class="w-3 h-3"></i><span>${cat.label}</span>`;
+
+            document.getElementById('read-subject').innerText = mail.onderwerp;
+            document.getElementById('read-sender').innerText = `Van: ${mail.emailAdres} • ${mail.datum}`;
+
+            // Laad HTML-inhoud + afbeeldingen veilig in de iframe
+            const iframe = document.getElementById('read-html-frame');
+            const htmlInhoud = mail.htmlBericht || `<pre style="font-family:sans-serif;white-space:pre-wrap;">${mail.platteTekst || mail.snippet}</pre>`;
+            iframe.srcdoc = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <base target="_blank">
+                    <style>
+                        body { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: #18181b; padding: 16px; margin: 0; line-height: 1.5; word-wrap: break-word; }
+                        img { max-width: 100%; height: auto; border-radius: 6px; }
+                    </style>
+                </head>
+                <body>${htmlInhoud}</body>
+                </html>
+            `;
+
+            // Toon eventuele meegestuurde afbeeldingsbijlagen onderin
+            const attContainer = document.getElementById('read-attachments');
+            if (mail.afbeeldingen && mail.afbeeldingen.length > 0) {
+                attContainer.classList.remove('hidden');
+                attContainer.innerHTML = mail.afbeeldingen.map(img => `
+                    <div class="flex flex-col items-center">
+                        <img src="${img.dataUrl}" alt="${img.naam}" class="h-24 rounded-lg border border-gray-300 object-cover shadow-sm">
+                        <span class="text-[10px] text-zinc-600 mt-1 max-w-[100px] truncate">${img.naam}</span>
+                    </div>
+                `).join('');
+            } else {
+                attContainer.classList.add('hidden');
+                attContainer.innerHTML = '';
+            }
+
+            // Knoppen instellen
+            document.getElementById('read-reply-btn').onclick = () => beantwoordMail(mail);
+            document.getElementById('read-unread-btn').onclick = (e) => { closeReadModal(); zetOpOngelezen(e, mail.id); };
+            document.getElementById('read-delete-btn').onclick = (e) => { closeReadModal(); verwijderMail(e, mail.id); };
+
+            document.getElementById('read-modal').classList.remove('hidden');
+            lucide.createIcons();
+
+            if (mail.ongelezen) {
+                mail.ongelezen = false;
+                renderEmails();
+                google.script.run.markeerAlsGelezen(mail.id);
+            }
+        }
+
+        function beantwoordMail(mail) {
+            closeReadModal();
+            // Haal alleen het pure e-mailadres uit "Naam <email@domein.nl>"
+            const match = mail.emailAdres.match(/<(.+)>/);
+            const puurAdres = match ? match[1] : mail.emailAdres;
+
+            openComposeModal();
+            document.getElementById('compose-title').innerHTML = `<i data-lucide="reply" class="w-4 h-4 text-blue-400"></i><span>Beantwoorden</span>`;
+            document.getElementById('compose-to').value = puurAdres;
+            document.getElementById('compose-subject').value = mail.onderwerp.startsWith('Re:') ? mail.onderwerp : `Re: ${mail.onderwerp}`;
+            document.getElementById('compose-body').value = `\n\n--- Oorspronkelijk bericht van ${mail.afzender} (${mail.datum}) ---\n${mail.platteTekst || mail.snippet}`;
+            document.getElementById('compose-body').focus();
+            document.getElementById('compose-body').setSelectionRange(0, 0);
+            lucide.createIcons();
+        }
+
+        function zetOpOngelezen(event, id) {
+            if (event) event.stopPropagation();
+            const mail = emails.find(e => e.id === id);
+            if (mail) {
+                mail.ongelezen = true;
+                renderEmails();
+                showBanner("E-mail gemarkeerd als ongelezen.");
+                google.script.run.markeerAlsOngelezen(id);
+            }
+        }
+
+        function allesMarkerenAlsGelezen() {
+            const ongelezenMails = emails.filter(e => e.ongelezen);
+            if (ongelezenMails.length === 0) {
+                showBanner("Alle e-mails zijn al gelezen!");
+                return;
+            }
+            const ids = ongelezenMails.map(e => e.id);
+            emails.forEach(e => e.ongelezen = false);
+            renderEmails();
+            showBanner(`${ids.length} e-mail(s) gemarkeerd als gelezen.`);
+            google.script.run.markeerAllesAlsGelezen(ids);
+        }
+
+        function filterCategory(category) {
+            currentCategory = category;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.dataset.tab === category) {
+                    btn.classList.add('border-blue-500', 'text-blue-600', 'dark:text-blue-400');
+                    btn.classList.remove('border-transparent', 'text-gray-500', 'dark:text-zinc-400');
+                } else {
+                    btn.classList.remove('border-blue-500', 'text-blue-600', 'dark:text-blue-400');
+                    btn.classList.add('border-transparent', 'text-gray-500', 'dark:text-zinc-400');
+                }
+            });
+            renderEmails();
+        }
+
+        function runAiFilter() {
+            const val = document.getElementById('ai-input').value.toLowerCase();
+            if (val.includes('school')) filterCategory('school');
+            else if (val.includes('security')) filterCategory('security');
+            else if (val.includes('business')) filterCategory('business');
+            else if (val.includes('personal')) filterCategory('personal');
+            else if (val.includes('social')) filterCategory('socials');
+            else if (val.includes('promo')) filterCategory('promotions');
+            else if (val.includes('spam')) filterCategory('spam');
+            else {
+                document.getElementById('search-input').value = val;
+                renderEmails();
+            }
+            document.getElementById('ai-input').value = '';
+        }
+
+        function closeReadModal() { document.getElementById('read-modal').classList.add('hidden'); }
+        function openComposeModal() {
+            document.getElementById('compose-title').innerHTML = `<i data-lucide="send" class="w-4 h-4 text-blue-400"></i><span>Nieuw bericht versturen</span>`;
+            renderContacts();
+            document.getElementById('compose-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function closeComposeModal() { document.getElementById('compose-modal').classList.add('hidden'); }
+        function openContactModal() { document.getElementById('contact-modal').classList.remove('hidden'); }
+        function closeContactModal() { document.getElementById('contact-modal').classList.add('hidden'); }
+
+        function stuurEchteMail() {
+            const aan = document.getElementById('compose-to').value.trim();
+            const cc = document.getElementById('compose-cc').value.trim();
+            const bcc = document.getElementById('compose-bcc').value.trim();
+            const onderwerp = document.getElementById('compose-subject').value.trim();
+            const bericht = document.getElementById('compose-body').value.trim();
+            const btn = document.getElementById('send-btn');
+
+            if (!onderwerp || !bericht) {
+                showBanner("Vul eerst een onderwerp en bericht in.");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<span>Versturen...</span>`;
+
+            google.script.run
+                .withSuccessHandler(function(msg) {
+                    closeComposeModal();
+                    showBanner(msg);
+                    btn.disabled = false;
+                    btn.innerHTML = `<i data-lucide="send" class="w-3.5 h-3.5"></i><span>Versturen</span>`;
+                    document.getElementById('compose-to').value = '';
+                    document.getElementById('compose-cc').value = '';
+                    document.getElementById('compose-bcc').value = '';
+                    document.getElementById('compose-subject').value = '';
+                    document.getElementById('compose-body').value = '';
+                    lucide.createIcons();
+                    setTimeout(laadGmailData, 1500);
+                })
+                .withFailureHandler(function(err) {
+                    showBanner("Fout: " + err.message);
+                    btn.disabled = false;
+                    btn.innerHTML = `<i data-lucide="send" class="w-3.5 h-3.5"></i><span>Versturen</span>`;
+                    lucide.createIcons();
+                })
+                .verstuurEmail(aan, onderwerp, bericht, cc, bcc);
+        }
+
+        function verwijderMail(event, id) {
+            if (event) event.stopPropagation();
+            emails = emails.filter(e => e.id !== id);
+            renderEmails();
+            showBanner("E-mail verplaatst naar prullenbak.");
+            google.script.run.verwijderThread(id);
+        }
+
+        function showBanner(text) {
+            const banner = document.getElementById('status-banner');
+            document.getElementById('status-text').innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>${text}</span>`;
+            banner.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function cycleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            html.classList.remove('dark', 'theme-midnight');
+
+            if (currentTheme === 'dark') {
+                currentTheme = 'midnight';
+                html.classList.add('dark', 'theme-midnight');
+                icon.setAttribute('data-lucide', 'sparkles');
+            } else if (currentTheme === 'midnight') {
+                currentTheme = 'light';
+                icon.setAttribute('data-lucide', 'sun');
+            } else {
+                currentTheme = 'dark';
+                html.classList.add('dark');
+                icon.setAttribute('data-lucide', 'moon');
+            }
+            lucide.createIcons();
+        }
+
+        function toggleSidebar() {
+            const sb = document.getElementById('ai-sidebar');
+            sb.classList.toggle('hidden');
+            sb.classList.toggle('fixed');
+            sb.classList.toggle('inset-y-0');
+            sb.classList.toggle('left-0');
+        }
+        <!-- JOUW EXACTE EASYMAIL LOGO -->
+            <div class="flex items-center justify-between mb-6 px-1">
+                <img 
+                    src="https://lh3.googleusercontent.com/d/1TtoQfkYpi_l_2MQs3f8PWU9JHGwVnHXA" 
+                    alt="EASYMAIL Logo" 
+                    class="h-14 w-auto object-contain"
+                >
+                <button onclick="openComposeModal()" title="Nieuw bericht" class="p-2.5 rounded-xl bg-[#147CEB] hover:bg-blue-500 text-white shadow-md transition-all">
+                    <i data-lucide="square-pen" class="w-4 h-4"></i>
+                </button>
+            </div>
+    </script>
+</body>
+</html>
