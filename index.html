@@ -1,950 +1,1722 @@
 <!DOCTYPE html>
-<html lang="nl" class="dark">
+<html lang="nl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EasyMail — Slimme AI E-mail Sorter</title>
-    <!-- Tailwind CSS voor styling -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        oled: '#000000',
-                        surface: '#0a0a0c',
-                        surfaceHover: '#141418',
-                        borderDark: '#1f1f24',
-                        midnight: '#060b19',
-                        midnightSurface: '#0c152e'
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Custom scrollbar voor een strakke afwerking */
-        ::-webkit-scrollbar {
-            width: 5px;
-            height: 5px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #27272a;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #3f3f46;
-        }
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="EASYMAIL organiseert automatisch je Gmail-inbox. Minder zoeken, meer overzicht.">
+<meta name="theme-color" content="#080a0f">
+<title>EASYMAIL — Your inbox, simplified.</title>
 
-        /* Midnight Blue Thema overrides */
-        html.theme-midnight body,
-        html.theme-midnight main {
-            background-color: #050a18 !important;
-        }
-        html.theme-midnight aside,
-        html.theme-midnight header,
-        html.theme-midnight #utility-drawer {
-            background-color: #0a1229 !important;
-            border-color: #162347 !important;
-        }
-        html.theme-midnight .bg-oled {
-            background-color: #050a18 !important;
-        }
-    </style>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#080a0f;
+  --surface:#10141c;
+  --border:#232b38;
+  --text:#f4f7fc;
+  --muted:#929caf;
+  --blue:#2585ff;
+  --green:#34d399
+}
+html{scroll-behavior:smooth;scroll-padding-top:100px}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased
+}
+button,a{font:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible{
+  outline:2px solid var(--blue);
+  outline-offset:5px
+}
+.container{width:min(1160px,92%);margin:auto}
+.muted{color:var(--muted)}
+.blue{color:var(--blue)}
+.eyebrow{
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  color:#65aaff
+}
+.icon{
+  width:22px;height:22px;
+  fill:none;stroke:currentColor;
+  stroke-width:1.6;
+  stroke-linecap:round;
+  stroke-linejoin:round
+}
+.primary,.secondary{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  padding:13px 22px;
+  border-radius:10px;
+  font-weight:600;
+  font-size:14px;
+  transition:.2s
+}
+.primary{
+  color:white;
+  background:#1979f2;
+  border:1px solid #4699ff;
+  box-shadow:0 6px 30px #1675ff25
+}
+.primary:hover{
+  background:#3995ff;
+  transform:translateY(-2px)
+}
+.secondary{
+  color:var(--text);
+  background:#ffffff05;
+  border:1px solid var(--border)
+}
+.secondary:hover{
+  background:#ffffff0d;
+  border-color:#46556e
+}
+
+/* NAVIGATIE */
+
+header{
+  position:sticky;
+  top:0;
+  z-index:50;
+  background:#080a0fe8;
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid #ffffff0b
+}
+.nav{
+  height:76px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:25px
+}
+.logo{
+  display:flex;
+  align-items:center;
+  gap:9px
+}
+.logo svg{width:37px;height:37px}
+.brand{
+  font-size:20px;
+  font-weight:850;
+  letter-spacing:1.5px;
+  color:var(--blue)
+}
+.nav-links{
+  display:flex;
+  align-items:center;
+  gap:29px;
+  font-size:13px;
+  color:var(--muted)
+}
+.nav-links a:hover{color:white}
+.nav-actions{display:flex;align-items:center;gap:12px}
+.nav-actions .primary{padding:10px 17px}
+.menu-toggle{display:none}
+
+/* HERO */
+
+.hero{
+  text-align:center;
+  position:relative;
+  padding:100px 0 0;
+  overflow:hidden
+}
+.hero::before{
+  content:"";
+  position:absolute;
+  width:1000px;height:650px;
+  max-width:100%;
+  left:50%;top:-180px;
+  transform:translateX(-50%);
+  background:radial-gradient(ellipse,#1675ff20,transparent 65%);
+  pointer-events:none
+}
+.hero-content{position:relative;z-index:1}
+.version{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:7px 12px;
+  border:1px solid #2585ff35;
+  background:#2585ff0b;
+  border-radius:50px;
+  font-size:11px;
+  color:#77b2ff
+}
+.status-dot{
+  width:7px;height:7px;
+  border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 10px #34d39955
+}
+h1{
+  max-width:850px;
+  margin:28px auto 20px;
+  font-size:clamp(44px,6.6vw,82px);
+  line-height:1.08;
+  letter-spacing:-4px;
+  font-weight:750
+}
+.gradient{
+  background:linear-gradient(100deg,#a4d5ff,#2585ff);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent
+}
+.hero-description{
+  max-width:620px;
+  margin:0 auto;
+  color:var(--muted);
+  font-size:18px;
+  line-height:1.8
+}
+.hero-buttons{
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:12px;
+  margin-top:32px
+}
+.hero-note{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:16px;
+  margin:22px 0 48px;
+  color:var(--muted);
+  font-size:12px
+}
+.hero-note span::before{
+  content:"✓";
+  color:var(--green);
+  margin-right:6px
+}
+
+/* INTERACTIEVE APP PREVIEW */
+
+.preview{
+  position:relative;
+  text-align:left;
+  border:1px solid #33425a;
+  border-radius:16px;
+  background:#080b11;
+  box-shadow:0 0 100px #1979ff14,0 30px 80px #0005;
+  overflow:hidden
+}
+.window-bar{
+  height:39px;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:0 14px;
+  border-bottom:1px solid var(--border);
+  background:#111620
+}
+.window-dot{width:9px;height:9px;border-radius:50%}
+.window-title{
+  margin:auto;
+  font-size:11px;
+  color:var(--muted)
+}
+.preview-app{
+  display:grid;
+  grid-template-columns:215px minmax(0,1fr);
+  min-height:430px
+}
+.preview-sidebar{
+  padding:20px 14px;
+  border-right:1px solid var(--border);
+  background:#0c1017
+}
+.preview-logo{
+  font-size:17px;
+  color:var(--blue);
+  letter-spacing:1.5px;
+  font-weight:800;
+  margin:5px 9px 23px
+}
+.preview-nav{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:12px 10px;
+  font-size:12px;
+  color:var(--muted);
+  border-radius:8px;
+  margin:3px 0
+}
+.preview-nav.active{
+  background:#2585ff15;
+  color:#6bafff
+}
+.preview-nav span:last-child{margin-left:auto}
+.preview-stats{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:6px;
+  margin:22px 0
+}
+.preview-stat{
+  border:1px solid var(--border);
+  border-radius:9px;
+  padding:10px 3px;
+  text-align:center;
+  font-size:9px;
+  color:var(--muted)
+}
+.preview-stat strong{
+  display:block;
+  color:#69aaff;
+  font-size:18px;
+  margin-bottom:5px
+}
+.preview-heading{
+  margin-top:22px;
+  padding:15px 8px;
+  border-top:1px solid var(--border);
+  font-size:10px;
+  color:var(--muted);
+  letter-spacing:1px
+}
+.preview-main{min-width:0}
+.preview-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  padding:13px 18px;
+  border-bottom:1px solid var(--border)
+}
+.preview-search{
+  color:var(--muted);
+  background:#111620;
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:9px 13px;
+  width:55%;
+  font-size:11px
+}
+.preview-compose{
+  background:#1979f2;
+  padding:9px 13px;
+  border-radius:7px;
+  font-size:11px;
+  color:white
+}
+.preview-tabs{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  overflow:auto;
+  padding:0 14px;
+  border-bottom:1px solid var(--border)
+}
+.preview-tab{
+  border:0;
+  background:none;
+  color:var(--muted);
+  padding:14px 10px;
+  white-space:nowrap;
+  font-size:11px;
+  border-bottom:2px solid transparent
+}
+.preview-tab.active{
+  color:#65aaff;
+  border-bottom-color:var(--blue)
+}
+.preview-row{
+  width:100%;
+  display:grid;
+  grid-template-columns:15px 29px 115px 83px minmax(0,1fr) 44px;
+  gap:10px;
+  align-items:center;
+  text-align:left;
+  color:var(--text);
+  padding:13px 15px;
+  background:#0b1524;
+  border:0;
+  border-left:3px solid transparent;
+  border-bottom:1px solid var(--border);
+  font-size:11px
+}
+.preview-row:hover{background:#15243a}
+.preview-row.unread{border-left-color:var(--blue)}
+.checkbox-demo{
+  height:12px;width:12px;
+  border:1px solid #566175;
+  border-radius:3px
+}
+.avatar{
+  height:28px;width:28px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  font-weight:700
+}
+.preview-subject,.preview-sender{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+.preview-sender{font-weight:600}
+.preview-badge{
+  font-size:9px;
+  border-radius:20px;
+  padding:4px 8px;
+  width:max-content
+}
+.preview-date{color:#7a9ac5;font-size:10px}
+.preview-footer{
+  padding:13px;
+  color:var(--muted);
+  font-size:10px;
+  text-align:center
+}
+
+/* FEATURES */
+
+section{padding:95px 0}
+.section-heading{
+  text-align:center;
+  max-width:700px;
+  margin:0 auto 42px
+}
+h2{
+  margin:13px 0 17px;
+  font-size:clamp(30px,4vw,47px);
+  letter-spacing:-1.7px;
+  line-height:1.2
+}
+.section-heading p{
+  color:var(--muted);
+  line-height:1.8;
+  font-size:15px
+}
+.features{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:15px
+}
+.feature{
+  padding:27px;
+  background:linear-gradient(145deg,#111722,#0b0e15);
+  border:1px solid var(--border);
+  border-radius:15px;
+  transition:.25s
+}
+.feature:hover{
+  border-color:#2585ff60;
+  transform:translateY(-4px)
+}
+.feature-icon{
+  width:43px;height:43px;
+  display:grid;place-items:center;
+  background:#2585ff12;
+  border:1px solid #2585ff25;
+  border-radius:11px;
+  color:#69aaff
+}
+.feature h3{
+  font-size:17px;
+  margin:22px 0 10px
+}
+.feature p{
+  font-size:13px;
+  line-height:1.8;
+  color:var(--muted);
+  margin:0
+}
+
+/* HOE HET WERKT */
+
+.steps-section{
+  background:#0c1016;
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border)
+}
+.steps{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:32px
+}
+.step{position:relative}
+.step-number{
+  font-size:13px;
+  color:#75b5ff;
+  background:#2585ff15;
+  border:1px solid #2585ff35;
+  display:grid;
+  place-items:center;
+  width:38px;height:38px;
+  border-radius:11px
+}
+.step h3{margin:20px 0 12px;font-size:18px}
+.step p{color:var(--muted);font-size:14px;line-height:1.8}
+
+/* CATEGORIEËN */
+
+.category-layout{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  align-items:center;
+  gap:65px
+}
+.category-layout p{
+  color:var(--muted);
+  line-height:1.8
+}
+.category-panel{
+  border:1px solid var(--border);
+  border-radius:17px;
+  background:var(--surface);
+  padding:23px
+}
+.category-item{
+  display:flex;
+  align-items:center;
+  gap:13px;
+  padding:14px 2px;
+  border-bottom:1px solid var(--border)
+}
+.category-item:last-child{border:0}
+.category-icon{
+  width:34px;height:34px;
+  border-radius:9px;
+  display:grid;
+  place-items:center
+}
+.category-info{flex:1}
+.category-info strong{font-size:13px}
+.category-info div{
+  font-size:11px;
+  color:var(--muted);
+  margin-top:4px
+}
+.category-check{color:var(--green)}
+
+/* PRIVACY */
+
+.privacy{
+  background:linear-gradient(120deg,#0e1726,#10141c);
+  border:1px solid #2a3c55;
+  border-radius:22px;
+  padding:45px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:50px;
+  align-items:center
+}
+.privacy p{
+  font-size:14px;
+  line-height:1.8;
+  color:var(--muted)
+}
+.privacy-item{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:15px 0;
+  border-bottom:1px solid var(--border);
+  font-size:13px
+}
+.privacy-item:last-child{border:0}
+.privacy-item .icon{color:var(--green)}
+
+/* FAQ */
+
+.faq{max-width:780px;margin:auto}
+details{
+  border-bottom:1px solid var(--border);
+  padding:19px 0
+}
+summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  cursor:pointer;
+  font-weight:550;
+  font-size:15px;
+  list-style:none
+}
+summary::-webkit-details-marker{display:none}
+summary::after{
+  content:"+";
+  color:var(--muted);
+  font-size:21px
+}
+details[open] summary::after{content:"−"}
+details p{
+  line-height:1.8;
+  color:var(--muted);
+  font-size:14px;
+  margin:15px 0 2px
+}
+
+/* DOWNLOAD */
+
+.download-section{
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+  border-top:1px solid var(--border);
+  background:radial-gradient(ellipse at bottom,#2585ff18,transparent 70%)
+}
+.download-section h2{font-size:clamp(34px,5vw,58px)}
+.download-section p{
+  font-size:15px;
+  color:var(--muted);
+  margin-bottom:28px
+}
+.download-options{
+  display:flex;
+  justify-content:center;
+  gap:12px;
+  flex-wrap:wrap
+}
+
+/* FOOTER */
+
+footer{
+  border-top:1px solid var(--border);
+  background:#07090d;
+  padding:40px 0 23px
+}
+.footer-main{
+  display:flex;
+  justify-content:space-between;
+  gap:30px;
+  padding-bottom:30px
+}
+.footer-about{
+  max-width:300px;
+  font-size:13px;
+  color:var(--muted);
+  line-height:1.8
+}
+.footer-links{
+  display:flex;
+  gap:65px
+}
+.footer-column{
+  display:flex;
+  flex-direction:column;
+  gap:13px;
+  font-size:12px;
+  color:var(--muted)
+}
+.footer-column strong{color:var(--text);font-size:13px}
+.footer-column a:hover{color:var(--blue)}
+.copyright{
+  border-top:1px solid var(--border);
+  padding-top:20px;
+  font-size:11px;
+  color:var(--muted);
+  display:flex;
+  justify-content:space-between;
+  gap:15px
+}
+
+/* VENSTERS */
+
+dialog{
+  width:480px;
+  max-width:92vw;
+  background:var(--surface);
+  color:var(--text);
+  border:1px solid #33425a;
+  border-radius:20px;
+  padding:28px;
+  box-shadow:0 30px 100px #0008
+}
+dialog::backdrop{
+  background:#000b;
+  backdrop-filter:blur(8px)
+}
+.dialog-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between
+}
+.dialog-top h3{margin:0;font-size:21px}
+.close{
+  background:none;
+  border:0;
+  color:var(--muted);
+  font-size:25px
+}
+dialog p,dialog li{
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.8
+}
+.platform{
+  display:flex;
+  gap:8px;
+  margin:20px 0
+}
+.platform button{
+  flex:1;
+  background:#ffffff05;
+  color:var(--muted);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:11px
+}
+.platform button.active{
+  color:#69aaff;
+  border-color:var(--blue);
+  background:#2585ff12
+}
+.full{width:100%}
+.reveal{
+  opacity:0;
+  transform:translateY(17px);
+  transition:opacity .6s,transform .6s
+}
+.reveal.visible{opacity:1;transform:none}
+
+/* RESPONSIVE */
+
+@media(max-width:850px){
+  .nav-links{display:none}
+  .hero{padding-top:65px}
+  h1{letter-spacing:-2px}
+  .features{grid-template-columns:repeat(2,1fr)}
+  .preview-app{grid-template-columns:150px minmax(0,1fr)}
+  .preview-row{
+    grid-template-columns:12px 24px 80px minmax(0,1fr);
+    gap:7px
+  }
+  .preview-row .preview-date,.preview-row .preview-badge{display:none}
+  .category-layout,.privacy{grid-template-columns:1fr;gap:25px}
+  .steps{gap:20px}
+}
+@media(max-width:550px){
+  .nav{height:65px}
+  .brand{font-size:17px}
+  .nav-actions .secondary{display:none}
+  .nav-actions .primary{font-size:11px;padding:10px}
+  h1{font-size:43px}
+  .hero-description{font-size:15px}
+  .hero-note{gap:9px;font-size:10px}
+  .preview-app{grid-template-columns:1fr}
+  .preview-sidebar{display:none}
+  .preview-search{display:none}
+  .preview-row{
+    grid-template-columns:12px 25px 85px minmax(0,1fr);
+    padding:12px 8px
+  }
+  .features,.steps{grid-template-columns:1fr}
+  section{padding:65px 0}
+  .feature{padding:22px}
+  .privacy{padding:25px}
+  .footer-main{flex-direction:column}
+  .footer-links{gap:35px}
+  .copyright{flex-direction:column}
+  dialog{padding:22px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important}
+  .reveal{opacity:1;transform:none}
+}
+</style>
 </head>
-<body class="bg-gray-100 dark:bg-oled text-gray-900 dark:text-zinc-100 font-sans antialiased transition-colors duration-300 h-screen overflow-hidden flex flex-col">
 
-    <!-- Hoofdcontainer -->
-    <div class="flex flex-1 h-full overflow-hidden relative">
+<body>
 
-        <!-- LINKER ZIJBALK: EasyMail Branding, Mappen & AI Assistent -->
-        <aside id="ai-sidebar" class="w-full md:w-72 lg:w-80 bg-white dark:bg-surface border-r border-gray-200 dark:border-borderDark flex flex-col p-4 transition-all duration-300 z-30 hidden md:flex overflow-y-auto no-scrollbar">
-            
-            <!-- Top Branding: EasyMail -->
-            <div class="flex items-center justify-between mb-5 px-1">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
-                        <i data-lucide="mail-check" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <span class="font-bold text-base tracking-tight block leading-none">EasyMail</span>
-                        <span class="text-[11px] text-gray-400 dark:text-zinc-500">AI Smart Inbox</span>
-                    </div>
-                </div>
-                <button onclick="openComposeModal()" title="Nieuw bericht opstellen" class="p-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20 transition-all">
-                    <i data-lucide="square-pen" class="w-4 h-4"></i>
-                </button>
-            </div>
+<!-- NAVIGATIE -->
 
-            <!-- Hoofdmappen Navigatie -->
-            <nav class="space-y-1 mb-6">
-                <button onclick="selectFolder('inbox')" data-folder="inbox" class="folder-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 transition-colors">
-                    <span class="flex items-center gap-2.5">
-                        <i data-lucide="inbox" class="w-4 h-4"></i>
-                        <span>Inbox</span>
-                    </span>
-                    <span id="folder-inbox-count" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15">0</span>
-                </button>
-                <button onclick="selectFolder('sent')" data-folder="sent" class="folder-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-surfaceHover transition-colors">
-                    <span class="flex items-center gap-2.5">
-                        <i data-lucide="send" class="w-4 h-4"></i>
-                        <span>Verzonden</span>
-                    </span>
-                    <span class="text-xs text-gray-400 dark:text-zinc-600">0</span>
-                </button>
-                <button onclick="selectFolder('drafts')" data-folder="drafts" class="folder-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-surfaceHover transition-colors">
-                    <span class="flex items-center gap-2.5">
-                        <i data-lucide="file-text" class="w-4 h-4"></i>
-                        <span>Concepten</span>
-                    </span>
-                    <span class="text-xs text-gray-400 dark:text-zinc-600">0</span>
-                </button>
-                <button onclick="selectFolder('trash')" data-folder="trash" class="folder-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-surfaceHover transition-colors">
-                    <span class="flex items-center gap-2.5">
-                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        <span>Prullenbak</span>
-                    </span>
-                    <span class="text-xs text-gray-400 dark:text-zinc-600">0</span>
-                </button>
-            </nav>
+<header>
+  <div class="container nav">
 
-            <div class="border-t border-gray-200 dark:border-borderDark my-1"></div>
+    <a href="#" class="logo">
+      <span data-logo></span>
+      <span class="brand">EASYMAIL</span>
+    </a>
 
-            <!-- AI Assistent Prompt Box (Geïnspireerd op de screenshot) -->
-            <div class="mt-4 flex-1 flex flex-col">
-                <div class="text-center mb-3">
-                    <h2 class="text-sm font-medium text-gray-700 dark:text-zinc-300">Waarmee kan ik je helpen?</h2>
-                </div>
+    <nav class="nav-links">
+      <a href="#functies">Functies</a>
+      <a href="#werking">Hoe het werkt</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
+    </nav>
 
-                <div class="bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-2xl p-3 shadow-sm focus-within:ring-2 focus-within:ring-indigo-500 transition-all">
-                    <textarea id="ai-input" rows="2" placeholder="Vraag EasyMail AI om te sorteren, plannen of zoeken..." class="w-full bg-transparent text-xs resize-none focus:outline-none text-gray-800 dark:text-zinc-200 placeholder-gray-400 dark:placeholder-zinc-500"></textarea>
-                    <div class="flex items-center justify-between pt-2 mt-1 border-t border-gray-200 dark:border-zinc-900">
-                        <div class="flex gap-1 text-gray-400">
-                            <button onclick="openTestModal()" title="Test binnenkomende mail" class="p-1.5 hover:text-indigo-500 hover:bg-gray-200 dark:hover:bg-zinc-900 rounded-lg transition-colors">
-                                <i data-lucide="mail-plus" class="w-3.5 h-3.5"></i>
-                            </button>
-                            <button onclick="openUtilityPanel('calendar')" title="Open kalender" class="p-1.5 hover:text-indigo-500 hover:bg-gray-200 dark:hover:bg-zinc-900 rounded-lg transition-colors">
-                                <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </div>
-                        <button onclick="runAutoSort()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all">
-                            <i data-lucide="sparkles" class="w-3 h-3"></i>
-                            <span>Sorteer</span>
-                        </button>
-                    </div>
-                </div>
+    <div class="nav-actions">
+      <button class="secondary" onclick="openApp()">Inloggen</button>
+      <button class="primary" onclick="showDownload()">
+        <span data-icon="download"></span> Download
+      </button>
+    </div>
 
-                <!-- Snelle Actie Chips -->
-                <div class="mt-4 space-y-1.5">
-                    <p class="text-[11px] font-medium text-gray-400 dark:text-zinc-500 uppercase tracking-wider px-1">Snelle opdrachten</p>
-                    <button onclick="runQuickAction('sort')" class="w-full text-left px-3 py-2 rounded-xl text-xs bg-gray-50 dark:bg-zinc-900/50 hover:bg-gray-100 dark:hover:bg-surfaceHover border border-gray-200 dark:border-borderDark flex items-center justify-between transition-all group">
-                        <span class="flex items-center gap-2">
-                            <i data-lucide="wand-2" class="w-3.5 h-3.5 text-indigo-400"></i>
-                            <span>Sorteer inbox</span>
-                        </span>
-                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-zinc-500"></i>
-                    </button>
+  </div>
+</header>
 
-                    <button onclick="filterCategory('school')" class="w-full text-left px-3 py-2 rounded-xl text-xs bg-gray-50 dark:bg-zinc-900/50 hover:bg-gray-100 dark:hover:bg-surfaceHover border border-gray-200 dark:border-borderDark flex items-center justify-between transition-all group">
-                        <span class="flex items-center gap-2">
-                            <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-cyan-400"></i>
-                            <span>Vind schoolmails</span>
-                        </span>
-                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-zinc-500"></i>
-                    </button>
+<!-- HERO -->
 
-                    <button onclick="filterCategory('security')" class="w-full text-left px-3 py-2 rounded-xl text-xs bg-gray-50 dark:bg-zinc-900/50 hover:bg-gray-100 dark:hover:bg-surfaceHover border border-gray-200 dark:border-borderDark flex items-center justify-between transition-all group">
-                        <span class="flex items-center gap-2">
-                            <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-rose-400"></i>
-                            <span>Urgente security alerts</span>
-                        </span>
-                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-zinc-500"></i>
-                    </button>
+<div class="hero">
+  <div class="container hero-content">
 
-                    <button onclick="openUtilityPanel('calendar')" class="w-full text-left px-3 py-2 rounded-xl text-xs bg-gray-50 dark:bg-zinc-900/50 hover:bg-gray-100 dark:hover:bg-surfaceHover border border-gray-200 dark:border-borderDark flex items-center justify-between transition-all group">
-                        <span class="flex items-center gap-2">
-                            <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-amber-400"></i>
-                            <span>Dagplanning bekijken</span>
-                        </span>
-                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-zinc-500"></i>
-                    </button>
-                </div>
-            </div>
+    <div class="version">
+      <span class="status-dot"></span>
+      EASYMAIL — Smart Inbox
+    </div>
+
+    <h1>
+      Jouw inbox.<br>
+      <span class="gradient">Eindelijk overzichtelijk.</span>
+    </h1>
+
+    <p class="hero-description">
+      Organiseer je e-mails automatisch, vind belangrijke berichten
+      sneller en beheer je volledige inbox vanuit één overzichtelijke omgeving.
+    </p>
+
+    <div class="hero-buttons">
+      <button class="primary" onclick="showDownload()">
+        <span data-icon="download"></span>
+        Download EASYMAIL
+      </button>
+
+      <button class="secondary" onclick="openApp()">
+        Open web-app
+        <span data-icon="arrow"></span>
+      </button>
+    </div>
+
+    <div class="hero-note">
+      <span>Gratis te gebruiken</span>
+      <span>Werkt met Gmail</span>
+      <span>Geen installatie vereist</span>
+    </div>
+
+    <!-- INTERACTIEVE DEMO -->
+
+    <div class="preview">
+
+      <div class="window-bar">
+        <span class="window-dot" style="background:#fb7185"></span>
+        <span class="window-dot" style="background:#fbbf24"></span>
+        <span class="window-dot" style="background:#34d399"></span>
+        <span class="window-title">EASYMAIL — Interactieve demo</span>
+      </div>
+
+      <div class="preview-app">
+
+        <aside class="preview-sidebar">
+
+          <div class="preview-logo">✈ EASYMAIL</div>
+
+          <div class="preview-nav active">
+            ▤ Inbox <span>8</span>
+          </div>
+
+          <div class="preview-nav">
+            ↻ Synchroniseren
+          </div>
+
+          <div class="preview-nav">
+            ☆ Favorieten <span>0</span>
+          </div>
+
+          <div class="preview-stats">
+            <div class="preview-stat"><strong>5</strong>Ongelezen</div>
+            <div class="preview-stat"><strong style="color:#fbbf24">0</strong>Favoriet</div>
+            <div class="preview-stat"><strong>8</strong>Geladen</div>
+          </div>
+
+          <div class="preview-heading">OPGESLAGEN CONTACTEN</div>
+          <div class="preview-nav">＋ Contact toevoegen</div>
+
+          <div class="preview-heading">SMART SORTER</div>
+          <div class="preview-nav">
+            <span class="status-dot"></span> Sortering actief
+          </div>
+
         </aside>
 
-        <!-- MIDDEN HOOFDSCHERM: Inbox & Categorieën -->
-        <main class="flex-1 flex flex-col bg-white dark:bg-oled overflow-hidden min-w-0">
-            
-            <!-- Top Header Balk -->
-            <header class="h-16 border-b border-gray-200 dark:border-borderDark px-4 md:px-6 flex items-center justify-between gap-3 shrink-0">
-                <div class="flex items-center gap-2.5">
-                    <!-- Mobiele menu knop -->
-                    <button onclick="toggleSidebar()" class="md:hidden p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-surface">
-                        <i data-lucide="menu" class="w-5 h-5"></i>
-                    </button>
-                    <div class="flex items-center gap-2 font-semibold text-base">
-                        <span id="current-folder-title">Inbox</span>
-                    </div>
-                </div>
+        <div class="preview-main">
 
-                <!-- Zoekbalk -->
-                <div class="flex-1 max-w-lg">
-                    <div class="relative">
-                        <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500"></i>
-                        <input type="text" id="search-input" onkeyup="renderEmails()" placeholder="Zoek e-mails, contacten of labels..." class="w-full bg-gray-100 dark:bg-surface border border-transparent focus:border-indigo-500 rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none transition-all placeholder-gray-400 dark:placeholder-zinc-500">
-                    </div>
-                </div>
+          <div class="preview-header">
+            <strong>Inbox</strong>
+            <div class="preview-search">⌕ Zoek op afzender of onderwerp...</div>
+            <span class="preview-compose">＋ Opstellen</span>
+          </div>
 
-                <!-- Rechter Header Acties: Gmail Status, Thema & Test Mail -->
-                <div class="flex items-center gap-2">
-                    <!-- Gmail API Status Badge -->
-                    <button onclick="openUtilityPanel('gmail')" title="Gmail koppeling beheren" class="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-surface border border-gray-200 dark:border-borderDark hover:border-indigo-500/50 text-xs font-medium text-gray-600 dark:text-zinc-300 transition-all">
-                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                        <span>Gmail: Wacht op koppeling</span>
-                    </button>
+          <div class="preview-tabs" id="demo-tabs"></div>
+          <div id="demo-mails"></div>
 
-                    <!-- Snelle Thema Switcher -->
-                    <button onclick="cycleTheme()" id="theme-btn" title="Wissel thema (Zwart / Licht / Midnight)" class="p-2.5 rounded-xl bg-gray-100 dark:bg-surface hover:bg-gray-200 dark:hover:bg-surfaceHover border border-gray-200 dark:border-borderDark text-gray-700 dark:text-zinc-300 transition-all">
-                        <i id="theme-icon" data-lucide="moon" class="w-4 h-4 text-indigo-400"></i>
-                    </button>
+          <div class="preview-footer">
+            Voorbeeldgegevens · Klik op een categorie of bericht
+          </div>
 
-                    <!-- Test Mail Knop -->
-                    <button onclick="openTestModal()" class="bg-zinc-900 dark:bg-surface hover:bg-zinc-800 dark:hover:bg-surfaceHover border border-gray-200 dark:border-borderDark text-white dark:text-zinc-200 px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition-all">
-                        <i data-lucide="flask-conical" class="w-3.5 h-3.5 text-indigo-400"></i>
-                        <span class="hidden sm:inline">Test Mail</span>
-                    </button>
-
-                    <!-- Opstellen Knop -->
-                    <button onclick="openComposeModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition-all shadow-sm">
-                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                        <span>Opstellen</span>
-                    </button>
-                </div>
-            </header>
-
-            <!-- Categorie Tabs (Alles, School, Security, Business, Personal, Promotions, Spam) -->
-            <div class="border-b border-gray-200 dark:border-borderDark px-4 md:px-6 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 bg-gray-50/50 dark:bg-surface/60">
-                <button onclick="filterCategory('all')" data-tab="all" class="tab-btn flex items-center gap-2 px-3.5 py-3 text-xs font-medium border-b-2 border-indigo-500 text-indigo-600 dark:text-indigo-400 whitespace-nowrap transition-all">
-                    <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-                    <span>Alles</span>
-                    <span id="count-all" class="text-[11px] px-1.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400">0</span>
-                </button>
-
-                <button onclick="filterCategory('school')" data-tab="school" class="tab-btn flex items-center gap-2 px-3.5 py-3 text-xs font-medium border-b-2 border-transparent text-gray-500 dark:text-zinc-400 hover:text-gray-800 dark:hover:text-zinc-200 whitespace-nowrap transition-all">
-                    <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-cyan-400"></i>
-                    <span>School</span>
-                    <span id="count-school" class="text-[11px] px-1.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-900 text-zinc-500">0</span>
-                </button>
-
-                <button onclick="filterCategory('security')" data-tab="security" class="tab-btn flex items-center gap-2 px-3.5 py-3 text-xs font-medium border-b-2 border-transparent text-gray-500 dark:text-zinc-400 hover:text-gray-800 dark:hover:text-zinc-200 whitespace-nowrap transition-all">
-                    <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-rose-500"></i>
-                    <span>Security</span>
-                    <span id="count-security" class="text-[11px] px-1.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-900 text-zinc-500">0</span>
-                </button>
-
-                <button onclick="filterCategory('business')" data-tab="business" class="tab-btn flex items-center gap-2 px-3.5 py-3 text-xs font-medium border-b-2 border-transparent text-gray-500 dark:text-zinc-400 hover:text-gray-800 dark:hover:text-zinc-200 whitespace-nowrap transition-all">
-                    <i data-lucide="briefcase" class="w-3.5 h-3.5 text-blue-500"></i>
-                    <span>Business</span>
-                    <span id="count-business" class="text-[11px] px-1.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-900 text-zinc-500">0</span>
-                </button>
-
-                <button onclick="filterCategory('personal')" data-tab="personal" class="tab-btn flex items-center gap-2 px-3.5 py-3 text-xs font-medium border-b-2 border-transparent text-gray-500 dark:text-zinc-400 hover:text-gray-800 dark:hover:text-zinc-200 whitespace-nowrap transition-all">
-                    <i data-lucide="user" class="w-3.5 h-3.5 text-emerald-500"></i>
-                    <span>Personal</span>
-                    <span id="count-personal" class="text-[11px] px-1.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-900 text-zinc-500">0</span>
-                </button>
-
-                <button onclick="filterCategory('promotions')" data-tab="promotions" class="tab-btn flex items-center gap-2 px-3.5 py-3 text-xs font-medium border-b-2 border-transparent text-gray-500 dark:text-zinc-400 hover:text-gray-800 dark:hover:text-zinc-200 whitespace-nowrap transition-all">
-                    <i data-lucide="tag" class="w-3.5 h-3.5 text-purple-500"></i>
-                    <span>Promotions</span>
-                    <span id="count-promotions" class="text-[11px] px-1.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-900 text-zinc-500">0</span>
-                </button>
-
-                <button onclick="filterCategory('spam')" data-tab="spam" class="tab-btn flex items-center gap-2 px-3.5 py-3 text-xs font-medium border-b-2 border-transparent text-gray-500 dark:text-zinc-400 hover:text-gray-800 dark:hover:text-zinc-200 whitespace-nowrap transition-all">
-                    <i data-lucide="alert-octagon" class="w-3.5 h-3.5 text-amber-500"></i>
-                    <span>Spam</span>
-                    <span id="count-spam" class="text-[11px] px-1.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-900 text-zinc-500">0</span>
-                </button>
-            </div>
-
-            <!-- Sub-balk met status / notificatie -->
-            <div id="status-banner" class="px-6 py-2 bg-indigo-500/10 border-b border-indigo-500/20 text-xs text-indigo-600 dark:text-indigo-300 flex items-center justify-between hidden">
-                <span id="status-text" class="flex items-center gap-2">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                    <span>Gereed.</span>
-                </span>
-                <button onclick="document.getElementById('status-banner').classList.add('hidden')" class="hover:underline text-[11px]">Sluiten</button>
-            </div>
-
-            <!-- E-mail Lijst / Empty State -->
-            <div id="email-list" class="flex-1 overflow-y-auto divide-y divide-gray-200 dark:divide-borderDark">
-                <!-- Dynamisch ingeladen -->
-            </div>
-
-        </main>
-
-        <!-- UITKLAPBARE UTILITY DRAWER (Opent wanneer je op een icoon in de rechterbalk klikt) -->
-        <div id="utility-drawer" class="w-80 bg-white dark:bg-surface border-l border-gray-200 dark:border-borderDark hidden flex-col z-20 transition-all duration-300 shrink-0">
-            <div class="h-16 px-4 border-b border-gray-200 dark:border-borderDark flex items-center justify-between">
-                <div class="flex items-center gap-2 font-semibold text-sm" id="drawer-title">
-                    <i data-lucide="calendar" class="w-4 h-4 text-indigo-400"></i>
-                    <span>Kalender</span>
-                </div>
-                <button onclick="closeUtilityDrawer()" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-zinc-800 transition-colors">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-            <div id="drawer-content" class="flex-1 overflow-y-auto p-4 space-y-4 text-sm">
-                <!-- Dynamische inhoud voor Kalender, Taken, Notities, Contacten, Gmail, Instellingen -->
-            </div>
         </div>
 
-        <!-- RECHTER HOVER-EXPANDABLE UTILITY BAR (Klapt uit bij muis-hover!) -->
-        <aside id="right-hover-bar" class="group/bar w-14 hover:w-48 bg-white dark:bg-surface border-l border-gray-200 dark:border-borderDark flex flex-col justify-between py-3 px-2 transition-all duration-300 ease-out z-30 shrink-0 overflow-hidden select-none">
-            
-            <!-- Bovenste Utility Tools -->
-            <div class="space-y-1.5">
-                <button onclick="openUtilityPanel('calendar')" class="utility-nav-btn w-full flex items-center gap-3.5 px-2.5 py-2.5 rounded-xl text-gray-500 dark:text-zinc-400 hover:text-indigo-500 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-surfaceHover transition-colors" title="Kalender">
-                    <i data-lucide="calendar" class="w-5 h-5 shrink-0 text-amber-400"></i>
-                    <span class="text-xs font-medium whitespace-nowrap opacity-0 group-hover/bar:opacity-100 transition-opacity duration-200">Kalender</span>
-                </button>
+      </div>
+    </div>
+  </div>
+</div>
 
-                <button onclick="openUtilityPanel('tasks')" class="utility-nav-btn w-full flex items-center gap-3.5 px-2.5 py-2.5 rounded-xl text-gray-500 dark:text-zinc-400 hover:text-indigo-500 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-surfaceHover transition-colors" title="Taken & Deadlines">
-                    <i data-lucide="check-circle-2" class="w-5 h-5 shrink-0 text-emerald-400"></i>
-                    <span class="text-xs font-medium whitespace-nowrap opacity-0 group-hover/bar:opacity-100 transition-opacity duration-200">Taken</span>
-                </button>
+<!-- FUNCTIES -->
 
-                <button onclick="openUtilityPanel('notes')" class="utility-nav-btn w-full flex items-center gap-3.5 px-2.5 py-2.5 rounded-xl text-gray-500 dark:text-zinc-400 hover:text-indigo-500 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-surfaceHover transition-colors" title="Snelle Notities">
-                    <i data-lucide="sticky-note" class="w-5 h-5 shrink-0 text-cyan-400"></i>
-                    <span class="text-xs font-medium whitespace-nowrap opacity-0 group-hover/bar:opacity-100 transition-opacity duration-200">Notities</span>
-                </button>
+<section id="functies">
+  <div class="container">
 
-                <button onclick="openUtilityPanel('contacts')" class="utility-nav-btn w-full flex items-center gap-3.5 px-2.5 py-2.5 rounded-xl text-gray-500 dark:text-zinc-400 hover:text-indigo-500 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-surfaceHover transition-colors" title="Contacten">
-                    <i data-lucide="users" class="w-5 h-5 shrink-0 text-purple-400"></i>
-                    <span class="text-xs font-medium whitespace-nowrap opacity-0 group-hover/bar:opacity-100 transition-opacity duration-200">Contacten</span>
-                </button>
-            </div>
+    <div class="section-heading reveal">
+      <div class="eyebrow">Een slimmere manier van mailen</div>
+      <h2>Alles wat je inbox nodig heeft.</h2>
+      <p>
+        Geen onnodige afleiding. Gewoon de functies
+        waarmee je jouw e-mails sneller kunt organiseren.
+      </p>
+    </div>
 
-            <!-- Onderste Systeem Tools -->
-            <div class="space-y-1.5 border-t border-gray-200 dark:border-borderDark pt-3">
-                <button onclick="openUtilityPanel('gmail')" class="utility-nav-btn w-full flex items-center gap-3.5 px-2.5 py-2.5 rounded-xl text-gray-500 dark:text-zinc-400 hover:text-indigo-500 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-surfaceHover transition-colors" title="Gmail & GitHub Koppeling">
-                    <i data-lucide="plug-zap" class="w-5 h-5 shrink-0 text-rose-400"></i>
-                    <span class="text-xs font-medium whitespace-nowrap opacity-0 group-hover/bar:opacity-100 transition-opacity duration-200">Gmail API</span>
-                </button>
+    <div class="features" id="feature-grid"></div>
 
-                <button onclick="openUtilityPanel('settings')" class="utility-nav-btn w-full flex items-center gap-3.5 px-2.5 py-2.5 rounded-xl text-gray-500 dark:text-zinc-400 hover:text-indigo-500 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-surfaceHover transition-colors" title="Instellingen">
-                    <i data-lucide="settings" class="w-5 h-5 shrink-0 text-zinc-400"></i>
-                    <span class="text-xs font-medium whitespace-nowrap opacity-0 group-hover/bar:opacity-100 transition-opacity duration-200">Instellingen</span>
-                </button>
-            </div>
-        </aside>
+  </div>
+</section>
+
+<!-- HOE HET WERKT -->
+
+<section class="steps-section" id="werking">
+  <div class="container">
+
+    <div class="section-heading reveal">
+      <div class="eyebrow">Binnen enkele stappen aan de slag</div>
+      <h2>Van chaos naar overzicht.</h2>
+    </div>
+
+    <div class="steps">
+
+      <div class="step reveal">
+        <div class="step-number">01</div>
+        <h3>Verbind je Gmail-account</h3>
+        <p>
+          Open EASYMAIL en geef via Google toestemming
+          om je eigen inbox te lezen en te beheren.
+          Je wachtwoord blijft bij Google.
+        </p>
+      </div>
+
+      <div class="step reveal">
+        <div class="step-number">02</div>
+        <h3>Automatische sortering</h3>
+        <p>
+          Smart Sorter analyseert afzenders, onderwerpen
+          en berichtinhoud met behulp van slimme filterregels.
+        </p>
+      </div>
+
+      <div class="step reveal">
+        <div class="step-number">03</div>
+        <h3>Beheer je inbox</h3>
+        <p>
+          Bekijk categorieën, selecteer meerdere berichten,
+          archiveer e-mails en pas verkeerde categorieën aan.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- CATEGORIEËN -->
+
+<section>
+  <div class="container category-layout">
+
+    <div class="reveal">
+      <div class="eyebrow">Smart Classification</div>
+
+      <h2>
+        Elk bericht.<br>
+        De juiste categorie.
+      </h2>
+
+      <p>
+        EASYMAIL combineert Google Sheets-filterregels,
+        Gmail-categorieën, afzenderherkenning en eerdere
+        handmatige correcties.
+      </p>
+
+      <p>
+        Belangrijke schoolmails, beveiligingsmeldingen en
+        zakelijke berichten zijn hierdoor makkelijker
+        terug te vinden.
+      </p>
+
+      <button class="primary" onclick="openApp()">
+        Probeer Smart Sorter
+        <span data-icon="arrow"></span>
+      </button>
+    </div>
+
+    <div class="category-panel reveal" id="category-panel"></div>
+
+  </div>
+</section>
+
+<!-- PRIVACY -->
+
+<section id="privacy">
+  <div class="container">
+
+    <div class="privacy reveal">
+
+      <div>
+        <div class="eyebrow">Privacy en transparantie</div>
+        <h2>Jouw e-mails blijven persoonlijk.</h2>
+
+        <p>
+          EASYMAIL werkt met Google Apps Script.
+          Google beheert je aanmelding en de machtigingen
+          die nodig zijn om je Gmail-inbox te gebruiken.
+        </p>
+
+        <p>
+          Het project gebruikt geen externe AI-API
+          voor het analyseren van e-mails.
+        </p>
+      </div>
+
+      <div>
+
+        <div class="privacy-item">
+          <span data-icon="shield"></span>
+          Geen Google-wachtwoorden opgeslagen
+        </div>
+
+        <div class="privacy-item">
+          <span data-icon="check"></span>
+          Geen externe AI-diensten
+        </div>
+
+        <div class="privacy-item">
+          <span data-icon="user"></span>
+          Persoonlijke Gmail-omgeving
+        </div>
+
+        <div class="privacy-item">
+          <span data-icon="settings"></span>
+          Google-toegang kan worden ingetrokken
+        </div>
+
+        <p style="font-size:11px">
+          Loginregistratie kan je e-mailadres,
+          eerste en laatste gebruiksmoment en aantal
+          gebruikssessies opslaan in Google Sheets.
+          Dit schoolproject is mogelijk nog niet
+          geverifieerd door Google.
+        </p>
+
+        <a class="secondary"
+          href="https://myaccount.google.com/connections"
+          target="_blank" rel="noopener noreferrer">
+          Google-toegang beheren
+        </a>
+
+      </div>
 
     </div>
 
-    <!-- MODAL 1: Test Mail Toevoegen -->
-    <div id="test-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-surface border border-gray-200 dark:border-borderDark rounded-2xl max-w-md w-full p-6 shadow-2xl">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-base font-semibold flex items-center gap-2">
-                    <i data-lucide="sparkles" class="w-4 h-4 text-indigo-400"></i>
-                    <span>Test de EasyMail AI Sorter</span>
-                </h3>
-                <button onclick="closeTestModal()" class="text-gray-400 hover:text-white">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4 leading-relaxed">
-                Voer een testbericht in om te zien hoe EasyMail het automatisch indeelt onder <strong>School</strong>, <strong>Security</strong>, <strong>Business</strong>, <strong>Personal</strong>, <strong>Promotions</strong> of <strong>Spam</strong>.
-            </p>
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-xs font-medium mb-1 text-gray-600 dark:text-zinc-400">Afzender</label>
-                    <input type="text" id="new-sender" placeholder="Bijv: Magister / Docent Informatica" class="w-full bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium mb-1 text-gray-600 dark:text-zinc-400">Onderwerp</label>
-                    <input type="text" id="new-subject" placeholder="Bijv: Inleverdatum opdracht AI Sorter" class="w-full bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium mb-1 text-gray-600 dark:text-zinc-400">Bericht inhoud</label>
-                    <textarea id="new-snippet" rows="3" placeholder="Bijv: Vergeet niet je GitHub link in te leveren voor vrijdag..." class="w-full bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"></textarea>
-                </div>
-            </div>
-            <div class="flex justify-end gap-2 mt-6">
-                <button onclick="closeTestModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-500 hover:bg-gray-100 dark:hover:bg-zinc-900">Annuleren</button>
-                <button onclick="addAndSortEmail()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5">
-                    <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
-                    <span>Sorteer & Voeg toe</span>
-                </button>
-            </div>
-        </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+
+<section id="faq">
+  <div class="container">
+
+    <div class="section-heading reveal">
+      <div class="eyebrow">Veelgestelde vragen</div>
+      <h2>Heb je nog vragen?</h2>
     </div>
 
-    <!-- MODAL 2: Nieuw Bericht Opstellen -->
-    <div id="compose-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-surface border border-gray-200 dark:border-borderDark rounded-2xl max-w-lg w-full p-6 shadow-2xl">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-base font-semibold flex items-center gap-2">
-                    <i data-lucide="send" class="w-4 h-4 text-indigo-400"></i>
-                    <span>Nieuw bericht opstellen</span>
-                </h3>
-                <button onclick="closeComposeModal()" class="text-gray-400 hover:text-white">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <div class="space-y-3">
-                <input type="email" id="compose-to" placeholder="Aan: naam@voorbeeld.nl" class="w-full bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-indigo-500">
-                <input type="text" id="compose-subject" placeholder="Onderwerp" class="w-full bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-indigo-500">
-                <textarea id="compose-body" rows="5" placeholder="Schrijf je bericht..." class="w-full bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-xl p-3.5 text-sm focus:outline-none focus:border-indigo-500"></textarea>
-            </div>
-            <div class="flex items-center justify-between mt-5">
-                <span class="text-[11px] text-zinc-500">Verzenden wordt actief na Gmail API koppeling</span>
-                <div class="flex gap-2">
-                    <button onclick="closeComposeModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-500 hover:bg-zinc-900">Sluiten</button>
-                    <button onclick="sendMockEmail()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5">
-                        <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                        <span>Versturen</span>
-                    </button>
-                </div>
-            </div>
-        </div>
+    <div class="faq">
+
+      <details>
+        <summary>Is EASYMAIL gratis?</summary>
+        <p>
+          Ja. EASYMAIL is een gratis schoolproject
+          zonder betaald abonnement of verplichte AI-API.
+        </p>
+      </details>
+
+      <details>
+        <summary>Hoe installeer ik EASYMAIL?</summary>
+        <p>
+          EASYMAIL werkt rechtstreeks in je browser.
+          Via Chrome of Edge kun je, wanneer je browser
+          dit ondersteunt, een snelkoppeling of web-app
+          op je bureaublad installeren.
+        </p>
+      </details>
+
+      <details>
+        <summary>Welke e-mailproviders worden ondersteund?</summary>
+        <p>
+          EASYMAIL ondersteunt momenteel Gmail en
+          toegestane Google Workspace-accounts.
+          Outlook en andere providers worden nog
+          niet ondersteund.
+        </p>
+      </details>
+
+      <details>
+        <summary>Hoe worden mijn e-mails gesorteerd?</summary>
+        <p>
+          EASYMAIL gebruikt zoekwoorden uit Google Sheets,
+          afzenderdomeinen, Gmail-categorieën en eerdere
+          correcties. De sorteerder kan fouten maken,
+          maar je kunt categorieën zelf aanpassen.
+        </p>
+      </details>
+
+      <details>
+        <summary>Hoeveel e-mails kan ik bekijken?</summary>
+        <p>
+          De applicatie laadt eerst de 100 recentste
+          inboxgesprekken. Via Meer laden kun je telkens
+          100 extra gesprekken ophalen, zolang deze
+          beschikbaar zijn.
+        </p>
+      </details>
+
+      <details>
+        <summary>Waarom vraagt Google om toestemming?</summary>
+        <p>
+          EASYMAIL heeft toegang nodig om je inbox te lezen,
+          berichten te versturen, te archiveren en te beheren.
+          Google bepaalt welke toestemmingen vereist zijn.
+          Schoolbeheerders kunnen toegang beperken.
+        </p>
+      </details>
+
+      <details>
+        <summary>Worden mijn e-mails automatisch verwijderd?</summary>
+        <p>
+          Nee. De automatische sortering deelt berichten
+          in categorieën in. Verwijderen en archiveren
+          gebeurt alleen wanneer je daar zelf voor kiest.
+        </p>
+      </details>
+
+      <details>
+        <summary>Kan ik meerdere berichten tegelijk beheren?</summary>
+        <p>
+          Ja. Selecteer meerdere e-mailgesprekken en
+          markeer ze als gelezen, ongelezen, archiveer ze
+          of verplaats ze naar de prullenbak.
+        </p>
+      </details>
+
+    </div>
+  </div>
+</section>
+
+<!-- DOWNLOAD CTA -->
+
+<section class="download-section" id="download">
+  <div class="container reveal">
+
+    <div class="eyebrow">Begin vandaag</div>
+
+    <h2>
+      Minder zoeken.<br>
+      <span class="gradient">Meer overzicht.</span>
+    </h2>
+
+    <p>
+      Ontdek een overzichtelijkere manier om
+      je dagelijkse e-mails te beheren.
+    </p>
+
+    <div class="download-options">
+
+      <button class="primary" onclick="showDownload()">
+        <span data-icon="download"></span>
+        Download EASYMAIL
+      </button>
+
+      <button class="secondary" onclick="openApp()">
+        Open in browser
+        <span data-icon="arrow"></span>
+      </button>
+
     </div>
 
-    <!-- JAVASCRIPT LOGICA -->
-    <script>
-        lucide.createIcons();
+  </div>
+</section>
 
-        let currentCategory = 'all';
-        let currentTheme = 'dark'; // 'dark' (OLED Zwart), 'light', 'midnight'
-        let activeUtility = null;
+<!-- FOOTER -->
 
-        // Lege inbox (klaar voor Gmail API koppeling)
-        let emails = [];
+<footer>
+  <div class="container">
 
-        // Taken en notities state voor de rechter zijbalk
-        let tasks = [
-            { id: 1, text: "GitHub repository opzetten voor EasyMail", done: true },
-            { id: 2, text: "Gmail API OAuth 2.0 koppelen", done: false },
-            { id: 3, text: "School categorie testen met docent-mails", done: false }
-        ];
-        let quickNote = "Schoolproject EasyMail:\n- Categorieën: School, Security, Business, Personal, Promotions, Spam\n- Koppeling met Gmail API via backend.";
+    <div class="footer-main">
 
-        // Styling configuratie per categorie
-        const categoryConfig = {
-            school: {
-                label: "School",
-                badgeClass: "bg-cyan-500/15 text-cyan-400 border-cyan-500/30",
-                icon: "graduation-cap"
-            },
-            security: {
-                label: "Security",
-                badgeClass: "bg-rose-500/15 text-rose-400 border-rose-500/30",
-                icon: "shield-alert"
-            },
-            business: {
-                label: "Business",
-                badgeClass: "bg-blue-500/15 text-blue-400 border-blue-500/30",
-                icon: "briefcase"
-            },
-            personal: {
-                label: "Personal",
-                badgeClass: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-                icon: "user"
-            },
-            promotions: {
-                label: "Promotions",
-                badgeClass: "bg-purple-500/15 text-purple-400 border-purple-500/30",
-                icon: "tag"
-            },
-            spam: {
-                label: "Spam",
-                badgeClass: "bg-amber-500/15 text-amber-400 border-amber-500/30",
-                icon: "alert-octagon"
-            }
-        };
+      <div>
+        <a class="logo" href="#">
+          <span data-logo></span>
+          <span class="brand">EASYMAIL</span>
+        </a>
 
-        // Render e-mails of lege status
-        function renderEmails() {
-            const listContainer = document.getElementById('email-list');
-            const searchQuery = document.getElementById('search-input').value.toLowerCase();
-            listContainer.innerHTML = '';
+        <p class="footer-about">
+          Een slimme en overzichtelijke inbox,
+          gemaakt om het beheren van e-mails
+          eenvoudiger te maken.
+        </p>
+      </div>
 
-            const filteredEmails = emails.filter(email => {
-                const matchesCategory = currentCategory === 'all' || email.category === currentCategory;
-                const matchesSearch = email.sender.toLowerCase().includes(searchQuery) ||
-                                      email.subject.toLowerCase().includes(searchQuery) ||
-                                      email.snippet.toLowerCase().includes(searchQuery) ||
-                                      email.category.toLowerCase().includes(searchQuery);
-                return matchesCategory && matchesSearch;
-            });
+      <div class="footer-links">
 
-            updateCounts();
+        <div class="footer-column">
+          <strong>Product</strong>
+          <a href="#functies">Functies</a>
+          <a href="#werking">Hoe het werkt</a>
+          <a href="#download">Download</a>
+          <a href="#" onclick="openApp();return false">Web-app</a>
+        </div>
 
-            if (filteredEmails.length === 0) {
-                listContainer.innerHTML = `
-                    <div class="flex flex-col items-center justify-center h-full py-20 text-center px-6">
-                        <div class="w-14 h-14 rounded-2xl bg-gray-100 dark:bg-surface border border-gray-200 dark:border-borderDark flex items-center justify-center mb-4 text-indigo-400 shadow-inner">
-                            <i data-lucide="inbox" class="w-6 h-6"></i>
-                        </div>
-                        <h3 class="text-sm font-semibold text-gray-800 dark:text-zinc-200">Je inbox is momenteel leeg</h3>
-                        <p class="text-xs text-gray-500 dark:text-zinc-500 mt-1.5 max-w-sm leading-relaxed">
-                            Koppel straks je Gmail-account via GitHub om echte e-mails live te sorteren, of klik rechtsboven op <span class="text-indigo-400 font-medium">Test Mail</span> om de AI nu al uit te proberen.
-                        </p>
-                        <div class="flex items-center gap-2.5 mt-5">
-                            <button onclick="openUtilityPanel('gmail')" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-gray-100 dark:bg-surface hover:bg-gray-200 dark:hover:bg-surfaceHover border border-gray-200 dark:border-borderDark text-gray-700 dark:text-zinc-300 flex items-center gap-1.5 transition-all">
-                                <i data-lucide="plug-zap" class="w-3.5 h-3.5 text-indigo-400"></i>
-                                <span>Gmail koppelen</span>
-                            </button>
-                            <button onclick="openTestModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5 transition-all">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                                <span>Test mail toevoegen</span>
-                            </button>
-                        </div>
-                    </div>
-                `;
-                lucide.createIcons();
-                return;
-            }
+        <div class="footer-column">
+          <strong>Informatie</strong>
+          <a href="#privacy">Privacy</a>
+          <a href="#faq">FAQ</a>
+          <a href="https://myaccount.google.com/connections"
+             target="_blank" rel="noopener noreferrer">
+             Google-machtigingen
+          </a>
+        </div>
 
-            filteredEmails.forEach(email => {
-                const cat = categoryConfig[email.category];
-                const row = document.createElement('div');
-                row.className = `group flex items-center gap-3 md:gap-4 px-4 md:px-6 py-3.5 hover:bg-gray-50 dark:hover:bg-surfaceHover cursor-pointer transition-colors ${email.unread ? 'bg-indigo-500/5' : ''}`;
-                row.onclick = () => toggleRead(email.id);
+      </div>
 
-                row.innerHTML = `
-                    <div class="flex items-center gap-3 shrink-0">
-                        <input type="checkbox" onclick="event.stopPropagation()" class="rounded border-gray-300 dark:border-zinc-700 bg-transparent text-indigo-600 focus:ring-0">
-                        <div class="w-8 h-8 rounded-full ${email.avatarColor} flex items-center justify-center font-semibold text-xs shrink-0">
-                            ${email.initial}
-                        </div>
-                    </div>
+    </div>
 
-                    <div class="w-32 md:w-44 truncate shrink-0 text-sm ${email.unread ? 'font-semibold text-gray-900 dark:text-white' : 'font-normal text-gray-700 dark:text-zinc-300'}">
-                        ${email.sender}
-                    </div>
+    <div class="copyright">
+      <span>© <span id="year"></span> EASYMAIL. Smart Inbox.</span>
+      <span>Ontwikkeld als schoolproject.</span>
+    </div>
 
-                    <div class="shrink-0">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${cat.badgeClass}" title="AI Zekerheid: ${email.confidence}">
-                            <i data-lucide="${cat.icon}" class="w-3 h-3"></i>
-                            <span>${cat.label}</span>
-                        </span>
-                    </div>
+  </div>
+</footer>
 
-                    <div class="flex-1 min-w-0 flex items-center gap-2 text-sm truncate">
-                        <span class="${email.unread ? 'font-semibold text-gray-900 dark:text-zinc-100' : 'text-gray-700 dark:text-zinc-300'} truncate">
-                            ${email.subject}
-                        </span>
-                        <span class="text-gray-400 dark:text-zinc-500 truncate hidden sm:inline">
-                            — ${email.snippet}
-                        </span>
-                    </div>
+<!-- DOWNLOAD MENU -->
 
-                    <div class="shrink-0 flex items-center gap-3">
-                        <span class="text-xs text-gray-400 dark:text-zinc-500 group-hover:hidden">
-                            ${email.time}
-                        </span>
-                        <button onclick="deleteEmail(event, ${email.id})" title="Verwijder" class="hidden group-hover:flex p-1.5 rounded-lg text-gray-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                `;
-                listContainer.appendChild(row);
-            });
+<dialog id="download-dialog">
 
-            lucide.createIcons();
-        }
+  <div class="dialog-top">
+    <h3>Download EASYMAIL</h3>
+    <button class="close" onclick="closeDialog('download-dialog')">×</button>
+  </div>
 
-        // Update tellers
-        function updateCounts() {
-            document.getElementById('count-all').innerText = emails.length;
-            document.getElementById('folder-inbox-count').innerText = emails.length;
-            ['school', 'security', 'business', 'personal', 'promotions', 'spam'].forEach(cat => {
-                const count = emails.filter(e => e.category === cat).length;
-                document.getElementById(`count-${cat}`).innerText = count;
-            });
-        }
+  <p>
+    Gebruik EASYMAIL rechtstreeks in je browser
+    of voeg de web-app toe aan je apparaat.
+  </p>
 
-        // Categorie filteren
-        function filterCategory(category) {
-            currentCategory = category;
-            document.querySelectorAll('.tab-btn').forEach(btn => {
-                if (btn.dataset.tab === category) {
-                    btn.classList.add('border-indigo-500', 'text-indigo-600', 'dark:text-indigo-400');
-                    btn.classList.remove('border-transparent', 'text-gray-500', 'dark:text-zinc-400');
-                } else {
-                    btn.classList.remove('border-indigo-500', 'text-indigo-600', 'dark:text-indigo-400');
-                    btn.classList.add('border-transparent', 'text-gray-500', 'dark:text-zinc-400');
-                }
-            });
-            renderEmails();
-        }
+  <div class="platform">
+    <button class="active" data-platform="windows" onclick="selectPlatform('windows')">
+      Windows
+    </button>
+    <button data-platform="mac" onclick="selectPlatform('mac')">
+      macOS
+    </button>
+    <button data-platform="mobile" onclick="selectPlatform('mobile')">
+      Mobiel
+    </button>
+  </div>
 
-        // Map selectie in linkerzijbalk
-        function selectFolder(folder) {
-            const titles = { inbox: 'Inbox', sent: 'Verzonden', drafts: 'Concepten', trash: 'Prullenbak' };
-            document.getElementById('current-folder-title').innerText = titles[folder] || 'Inbox';
-            
-            document.querySelectorAll('.folder-btn').forEach(btn => {
-                if (btn.dataset.folder === folder) {
-                    btn.classList.add('bg-indigo-500/10', 'text-indigo-600', 'dark:text-indigo-400');
-                    btn.classList.remove('text-gray-600', 'dark:text-zinc-400');
-                } else {
-                    btn.classList.remove('bg-indigo-500/10', 'text-indigo-600', 'dark:text-indigo-400');
-                    btn.classList.add('text-gray-600', 'dark:text-zinc-400');
-                }
-            });
-            showBanner(`Map "${titles[folder]}" geopend.`);
-        }
+  <div id="install-instructions"></div>
 
-        // AI Keyword Classifier inclusief 'School'
-        function classifyEmailAI(sender, subject, snippet) {
-            const text = `${sender} ${subject} ${snippet}`.toLowerCase();
+  <button class="primary full" onclick="openApp()">
+    <span data-icon="arrow"></span>
+    Open EASYMAIL
+  </button>
 
-            if (text.includes('school') || text.includes('magister') || text.includes('somtoday') || text.includes('docent') || text.includes('huiswerk') || text.includes('toets') || text.includes('cijfer') || text.includes('opdracht') || text.includes('canvas') || text.includes('teams')) {
-                return { category: 'school', confidence: '97%' };
-            }
-            if (text.includes('wachtwoord') || text.includes('inlog') || text.includes('security') || text.includes('code') || text.includes('2fa') || text.includes('waarschuwing') || text.includes('beveiliging')) {
-                return { category: 'security', confidence: '98%' };
-            }
-            if (text.includes('gewonnen') || text.includes('gratis') || text.includes('klik direct') || text.includes('crypto') || text.includes('prijs') || text.includes('bitcoin')) {
-                return { category: 'spam', confidence: '96%' };
-            }
-            if (text.includes('factuur') || text.includes('stage') || text.includes('project') || text.includes('vergadering') || text.includes('klant') || text.includes('offerte')) {
-                return { category: 'business', confidence: '94%' };
-            }
-            if (text.includes('korting') || text.includes('live') || text.includes('nieuwsbrief') || text.includes('aanbieding') || text.includes('sale') || text.includes('actie')) {
-                return { category: 'promotions', confidence: '91%' };
-            }
-            return { category: 'personal', confidence: '89%' };
-        }
+  <p style="text-align:center;font-size:11px">
+    EASYMAIL is een web-app, geen zelfstandig
+    .exe- of .dmg-installatiebestand.
+  </p>
 
-        // Test mail toevoegen
-        function addAndSortEmail() {
-            const sender = document.getElementById('new-sender').value.trim() || "Onbekende Afzender";
-            const subject = document.getElementById('new-subject').value.trim() || "Geen onderwerp";
-            const snippet = document.getElementById('new-snippet').value.trim() || "Geen inhoud opgegeven.";
+</dialog>
 
-            const aiResult = classifyEmailAI(sender, subject, snippet);
-            const colors = {
-                school: "bg-cyan-500/20 text-cyan-400",
-                security: "bg-rose-500/20 text-rose-400",
-                business: "bg-blue-500/20 text-blue-400",
-                personal: "bg-emerald-500/20 text-emerald-400",
-                promotions: "bg-purple-500/20 text-purple-400",
-                spam: "bg-amber-500/20 text-amber-400"
-            };
+<!-- DEMO BERICHT -->
 
-            emails.unshift({
-                id: Date.now(),
-                sender: sender,
-                avatarColor: colors[aiResult.category],
-                initial: sender.charAt(0).toUpperCase(),
-                subject: subject,
-                snippet: snippet,
-                time: "Zojuist",
-                category: aiResult.category,
-                confidence: aiResult.confidence,
-                unread: true
-            });
+<dialog id="demo-dialog">
 
-            closeTestModal();
-            showBanner(`EasyMail AI plaatste "${subject}" onder ${aiResult.category.toUpperCase()} (${aiResult.confidence}).`);
-            renderEmails();
+  <div class="dialog-top">
+    <h3 id="demo-subject"></h3>
+    <button class="close" onclick="closeDialog('demo-dialog')">×</button>
+  </div>
 
-            document.getElementById('new-sender').value = '';
-            document.getElementById('new-subject').value = '';
-            document.getElementById('new-snippet').value = '';
-        }
+  <p id="demo-sender"></p>
+  <p id="demo-body" style="white-space:pre-wrap"></p>
 
-        // AI Prompt uitvoeren
-        function runAutoSort() {
-            const promptVal = document.getElementById('ai-input').value.toLowerCase();
-            if (promptVal.includes('school')) filterCategory('school');
-            else if (promptVal.includes('security')) filterCategory('security');
-            else if (promptVal.includes('spam')) filterCategory('spam');
-            else if (promptVal.includes('business')) filterCategory('business');
-            else if (promptVal.includes('personal')) filterCategory('personal');
-            else if (promptVal.includes('promo')) filterCategory('promotions');
-            else filterCategory('all');
+  <button class="primary full" onclick="openApp()">
+    Open je eigen inbox
+  </button>
 
-            showBanner("EasyMail AI heeft je inbox gecontroleerd.");
-            document.getElementById('ai-input').value = '';
-        }
+</dialog>
 
-        function runQuickAction(type) {
-            if (type === 'sort') {
-                filterCategory('all');
-                showBanner("Alle e-mails zijn gesorteerd op categorie.");
-            }
-        }
+<script>
 
-        function toggleRead(id) {
-            const mail = emails.find(e => e.id === id);
-            if (mail) {
-                mail.unread = !mail.unread;
-                renderEmails();
-            }
-        }
+/* ===================================
+   VUL HIER JE GOOGLE APPS SCRIPT LINK IN
+   =================================== */
 
-        function deleteEmail(event, id) {
-            event.stopPropagation();
-            emails = emails.filter(e => e.id !== id);
-            renderEmails();
-        }
+const APP_URL = 'PLAK_HIER_JE_APPS_SCRIPT_EXEC_LINK';
 
-        function showBanner(text) {
-            const banner = document.getElementById('status-banner');
-            document.getElementById('status-text').innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5"></i> <span>${text}</span>`;
-            banner.classList.remove('hidden');
-            lucide.createIcons();
-        }
+const $ = id => document.getElementById(id);
 
-        // Thema Switcher: OLED Zwart -> Light -> Midnight Blue
-        function setTheme(theme) {
-            const html = document.documentElement;
-            const icon = document.getElementById('theme-icon');
-            html.classList.remove('dark', 'theme-midnight');
-            currentTheme = theme;
+/* ICONEN */
 
-            if (theme === 'dark') {
-                html.classList.add('dark');
-                icon.setAttribute('data-lucide', 'moon');
-                icon.className = 'w-4 h-4 text-indigo-400';
-            } else if (theme === 'midnight') {
-                html.classList.add('dark', 'theme-midnight');
-                icon.setAttribute('data-lucide', 'sparkles');
-                icon.className = 'w-4 h-4 text-cyan-400';
-            } else {
-                icon.setAttribute('data-lucide', 'sun');
-                icon.className = 'w-4 h-4 text-amber-500';
-            }
-            lucide.createIcons();
-            if (activeUtility === 'settings') openUtilityPanel('settings');
-        }
+const icons = {
+  download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
+  arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',
+  inbox:'<path d="M4 4h16l2 10v6H2v-6zM2 14h6l2 3h4l2-3h6"/>',
+  sparkles:'<path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/>',
+  check:'<path d="m5 12 4 4L19 6"/>',
+  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+  shield:'<path d="m12 2 9 4v6q0 7-9 10-9-3-9-10V6zM8 12l3 3 5-6"/>',
+  settings:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',
+  user:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/>',
+  sheet:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M7 8h10M7 12h10M7 16h10M12 8v12"/>',
+  school:'<path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6"/>',
+  business:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V3h8v4M3 13h18"/>',
+  tag:'<path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1"/>',
+  mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 6 10 8L22 6"/>',
+  gaming:'<path d="M7 7h10q4 0 5 8t-6 2l-2-2h-4l-2 2q-7 6-6-2t5-8zM7 10v5m-2.5-2.5h5m7-1h.01m3 3h.01"/>',
+  spam:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/>',
+  select:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/>',
+  moon:'<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"/>'
+};
 
-        function cycleTheme() {
-            if (currentTheme === 'dark') setTheme('midnight');
-            else if (currentTheme === 'midnight') setTheme('light');
-            else setTheme('dark');
-        }
+function icon(name){
+  return `<svg class="icon" viewBox="0 0 24 24"
+    aria-hidden="true">${icons[name]||icons.mail}</svg>`;
+}
 
-        // RECHTER UTILITY DRAWER LOGICA
-        function openUtilityPanel(panel) {
-            const drawer = document.getElementById('utility-drawer');
-            const title = document.getElementById('drawer-title');
-            const content = document.getElementById('drawer-content');
+function initIcons(){
+  document.querySelectorAll('[data-icon]').forEach(element=>{
+    element.innerHTML=icon(element.dataset.icon);
+  });
+}
 
-            // Toggle sluiten als dezelfde nogmaals wordt geklikt
-            if (activeUtility === panel && !drawer.classList.contains('hidden')) {
-                closeUtilityDrawer();
-                return;
-            }
+/* EASYMAIL LOGO */
 
-            activeUtility = panel;
-            drawer.classList.remove('hidden');
-            drawer.classList.add('flex');
+const logo = `
+<svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+  <path d="M7 67 Q18 99 59 78"
+    stroke="#2585ff"
+    stroke-width="5"
+    stroke-dasharray="7 8"
+    stroke-linecap="round"/>
+  <path d="M14 43 L92 9 L66 87 L43 62 Z" fill="#2585ff"/>
+  <path d="M14 43 L92 9 L43 62 Z" fill="#72c9ff"/>
+  <path d="M43 62 L92 9 L51 71 L39 83 Z" fill="#0756c5"/>
+</svg>`;
 
-            if (panel === 'calendar') {
-                title.innerHTML = `<i data-lucide="calendar" class="w-4 h-4 text-amber-400"></i><span>Kalender & Deadlines</span>`;
-                content.innerHTML = `
-                    <div class="bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-xl p-3">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs font-semibold">November 2026</span>
-                            <span class="text-[11px] text-indigo-400">Vandaag</span>
-                        </div>
-                        <div class="grid grid-cols-7 gap-1 text-center text-[11px] text-zinc-500 mb-1">
-                            <span>Ma</span><span>Di</span><span>Wo</span><span>Do</span><span>Vr</span><span>Za</span><span>Zo</span>
-                        </div>
-                        <div class="grid grid-cols-7 gap-1 text-center text-xs">
-                            <span class="p-1.5 rounded-lg bg-indigo-600 text-white font-semibold">16</span>
-                            <span class="p-1.5 rounded-lg hover:bg-zinc-800">17</span>
-                            <span class="p-1.5 rounded-lg hover:bg-zinc-800">18</span>
-                            <span class="p-1.5 rounded-lg hover:bg-zinc-800 text-cyan-400 font-medium">19</span>
-                            <span class="p-1.5 rounded-lg hover:bg-zinc-800">20</span>
-                            <span class="p-1.5 rounded-lg text-zinc-600">21</span>
-                            <span class="p-1.5 rounded-lg text-zinc-600">22</span>
-                        </div>
-                    </div>
-                    <div class="space-y-2">
-                        <p class="text-xs font-medium text-zinc-400">Aankomende school-items</p>
-                        <div class="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20">
-                            <span class="text-[11px] text-cyan-400 font-medium">Donderdag 19 Nov • 14:00</span>
-                            <p class="text-xs font-semibold mt-0.5">Prototype EasyMail presenteren</p>
-                        </div>
-                        <div class="p-3 rounded-xl bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark">
-                            <span class="text-[11px] text-zinc-500">Vrijdag 20 Nov • 17:00</span>
-                            <p class="text-xs font-medium mt-0.5">GitHub repo & Gmail API check</p>
-                        </div>
-                    </div>
-                `;
-            } else if (panel === 'tasks') {
-                title.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i><span>Taken & To-Do</span>`;
-                renderTasksDrawer();
-            } else if (panel === 'notes') {
-                title.innerHTML = `<i data-lucide="sticky-note" class="w-4 h-4 text-cyan-400"></i><span>Snelle Notities</span>`;
-                content.innerHTML = `
-                    <p class="text-xs text-zinc-400">Schrijf hier snel ideeën op tijdens het lezen van je school- of werkmail.</p>
-                    <textarea oninput="quickNote = this.value" rows="10" class="w-full bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-xl p-3 text-xs leading-relaxed focus:outline-none focus:border-indigo-500">${quickNote}</textarea>
-                    <div class="flex items-center justify-between text-[11px] text-emerald-400">
-                        <span class="flex items-center gap-1"><i data-lucide="check" class="w-3 h-3"></i> Automatisch opgeslagen</span>
-                    </div>
-                `;
-            } else if (panel === 'contacts') {
-                title.innerHTML = `<i data-lucide="users" class="w-4 h-4 text-purple-400"></i><span>Contacten</span>`;
-                content.innerHTML = `
-                    <div class="text-center py-8 px-3 bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-xl">
-                        <i data-lucide="contact" class="w-7 h-7 text-purple-400 mx-auto mb-2"></i>
-                        <p class="text-xs font-medium">Nog geen contacten gesynchroniseerd</p>
-                        <p class="text-[11px] text-zinc-500 mt-1">Zodra je Gmail koppelt verschijnen je docenten en contactpersonen hier.</p>
-                    </div>
-                `;
-            } else if (panel === 'gmail') {
-                title.innerHTML = `<i data-lucide="plug-zap" class="w-4 h-4 text-rose-400"></i><span>Gmail & GitHub API</span>`;
-                content.innerHTML = `
-                    <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-1.5">
-                        <div class="flex items-center gap-2 text-amber-400 text-xs font-semibold">
-                            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                            <span>Status: Niet gekoppeld</span>
-                        </div>
-                        <p class="text-[11px] text-zinc-400 leading-relaxed">
-                            De inbox is klaar om verbonden te worden met de Google Gmail API via je GitHub project.
-                        </p>
-                    </div>
-                    <div class="space-y-2 text-xs">
-                        <p class="font-medium text-zinc-300">Benodigde stappen:</p>
-                        <div class="p-2.5 rounded-xl bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark text-[11px] text-zinc-400 space-y-1">
-                            <p>1. Maak een Google Cloud OAuth Client ID aan.</p>
-                            <p>2. Voeg <code class="text-indigo-400">gmail.readonly</code> scope toe.</p>
-                            <p>3. Koppel de webhook aan <code class="text-indigo-400">classifyEmailAI()</code>.</p>
-                        </div>
-                    </div>
-                `;
-            } else if (panel === 'settings') {
-                title.innerHTML = `<i data-lucide="settings" class="w-4 h-4 text-zinc-400"></i><span>Instellingen</span>`;
-                content.innerHTML = `
-                    <div class="space-y-4">
-                        <div>
-                            <label class="block text-xs font-medium text-zinc-400 mb-2">Kleurthema</label>
-                            <div class="grid grid-cols-3 gap-2">
-                                <button onclick="setTheme('dark')" class="p-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 ${currentTheme === 'dark' ? 'border-indigo-500 bg-indigo-500/10 text-indigo-400' : 'border-zinc-800 text-zinc-400'}">
-                                    <span class="w-4 h-4 rounded-full bg-black border border-zinc-700"></span>
-                                    <span>Zwart</span>
-                                </button>
-                                <button onclick="setTheme('midnight')" class="p-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 ${currentTheme === 'midnight' ? 'border-indigo-500 bg-indigo-500/10 text-indigo-400' : 'border-zinc-800 text-zinc-400'}">
-                                    <span class="w-4 h-4 rounded-full bg-[#0a1229] border border-blue-800"></span>
-                                    <span>Midnight</span>
-                                </button>
-                                <button onclick="setTheme('light')" class="p-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 ${currentTheme === 'light' ? 'border-indigo-500 bg-indigo-500/10 text-indigo-500' : 'border-zinc-800 text-zinc-400'}">
-                                    <span class="w-4 h-4 rounded-full bg-white border border-gray-300"></span>
-                                    <span>Licht</span>
-                                </button>
-                            </div>
-                        </div>
+document.querySelectorAll('[data-logo]').forEach(element=>{
+  element.innerHTML=logo;
+});
 
-                        <div class="border-t border-gray-200 dark:border-borderDark pt-3 space-y-2.5">
-                            <label class="block text-xs font-medium text-zinc-400">Automatisch Sorteren</label>
-                            <label class="flex items-center justify-between text-xs">
-                                <span>Auto-label bij binnenkomst</span>
-                                <input type="checkbox" checked class="rounded text-indigo-600 bg-oled border-zinc-700">
-                            </label>
-                            <label class="flex items-center justify-between text-xs">
-                                <span>School-mails markeren als belangrijk</span>
-                                <input type="checkbox" checked class="rounded text-indigo-600 bg-oled border-zinc-700">
-                            </label>
-                            <label class="flex items-center justify-between text-xs">
-                                <span>Spam direct verbergen</span>
-                                <input type="checkbox" class="rounded text-indigo-600 bg-oled border-zinc-700">
-                            </label>
-                        </div>
-                    </div>
-                `;
-            }
+/* FUNCTIES */
 
-            lucide.createIcons();
-        }
+const features = [
+  {
+    icon:'sparkles',
+    title:'Automatisch sorteren',
+    text:'Slimme filterregels herkennen verschillende soorten e-mails en plaatsen deze automatisch in overzichtelijke categorieën.'
+  },
+  {
+    icon:'select',
+    title:'Meerdere e-mails beheren',
+    text:'Selecteer meerdere gesprekken tegelijk om berichten te verwijderen, archiveren of als gelezen te markeren.'
+  },
+  {
+    icon:'search',
+    title:'Snel terugvinden',
+    text:'Vind berichten eenvoudig door te zoeken op afzender of onderwerp, of gebruik een van de categorieën.'
+  },
+  {
+    icon:'sheet',
+    title:'Google Sheets-integratie',
+    text:'Pas zoekwoorden en labels aan in een spreadsheet zonder dat je de broncode hoeft te wijzigen.'
+  },
+  {
+    icon:'inbox',
+    title:'100 berichten per keer',
+    text:'Bekijk direct je recentste inboxgesprekken en laad oudere berichten wanneer je ze nodig hebt.'
+  },
+  {
+    icon:'shield',
+    title:'Geen externe AI-API',
+    text:'De sorteerlogica draait binnen het Apps Script-project. Je e-mailinhoud wordt niet naar externe AI-modellen gestuurd.'
+  },
+  {
+    icon:'settings',
+    title:'Zelflerende sorteerregels',
+    text:'Corrigeer een verkeerd gesorteerd bericht. EASYMAIL onthoudt jouw voorkeuren voor vergelijkbare berichten.'
+  },
+  {
+    icon:'user',
+    title:'Opgeslagen contacten',
+    text:'Bewaar belangrijke contacten zodat je snel een nieuw bericht naar de juiste ontvanger kunt sturen.'
+  },
+  {
+    icon:'moon',
+    title:'Jouw eigen uitstraling',
+    text:'Kies tussen Dark, Midnight en Light Mode en gebruik de interface die het beste bij jou past.'
+  }
+];
 
-        function renderTasksDrawer() {
-            const content = document.getElementById('drawer-content');
-            content.innerHTML = `
-                <div class="flex gap-1.5">
-                    <input type="text" id="new-task-input" placeholder="Nieuwe taak..." class="flex-1 bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500">
-                    <button onclick="addTask()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium">+</button>
-                </div>
-                <div class="space-y-2 mt-2">
-                    ${tasks.map(t => `
-                        <div onclick="toggleTask(${t.id})" class="p-2.5 rounded-xl bg-gray-50 dark:bg-oled border border-gray-200 dark:border-borderDark flex items-center gap-2.5 cursor-pointer hover:border-indigo-500/40 transition-colors">
-                            <input type="checkbox" ${t.done ? 'checked' : ''} class="rounded text-indigo-600 bg-transparent border-zinc-700 pointer-events-none">
-                            <span class="text-xs ${t.done ? 'line-through text-zinc-500' : ''}">${t.text}</span>
-                        </div>
-                    `).join('')}
-                </div>
-            `;
-        }
+$('feature-grid').innerHTML=features.map(feature=>`
+  <article class="feature reveal">
+    <div class="feature-icon">${icon(feature.icon)}</div>
+    <h3>${feature.title}</h3>
+    <p>${feature.text}</p>
+  </article>
+`).join('');
 
-        function addTask() {
-            const input = document.getElementById('new-task-input');
-            if (input && input.value.trim()) {
-                tasks.unshift({ id: Date.now(), text: input.value.trim(), done: false });
-                renderTasksDrawer();
-            }
-        }
+/* CATEGORIEËN */
 
-        function toggleTask(id) {
-            const task = tasks.find(t => t.id === id);
-            if (task) {
-                task.done = !task.done;
-                renderTasksDrawer();
-            }
-        }
+const categories = {
+  school:{
+    label:'School',
+    color:'#22c7e9',
+    icon:'school',
+    description:'Opdrachten, cijfers en roosterwijzigingen'
+  },
+  security:{
+    label:'Security',
+    color:'#fb7185',
+    icon:'shield',
+    description:'Inlogcodes en beveiligingsmeldingen'
+  },
+  business:{
+    label:'Business',
+    color:'#60a5fa',
+    icon:'business',
+    description:'Projecten, facturen en bestellingen'
+  },
+  personal:{
+    label:'Personal',
+    color:'#34d399',
+    icon:'user',
+    description:'Persoonlijke berichten en contacten'
+  },
+  socials:{
+    label:'Socials',
+    color:'#f472b6',
+    icon:'user',
+    description:'Sociale media en notificaties'
+  },
+  promotions:{
+    label:'Promotions',
+    color:'#b58aff',
+    icon:'tag',
+    description:'Nieuwsbrieven en aanbiedingen'
+  },
+  gaming:{
+    label:'Gaming',
+    color:'#818cf8',
+    icon:'gaming',
+    description:'Games en platformnotificaties'
+  },
+  spam:{
+    label:'Spam',
+    color:'#fbbf24',
+    icon:'spam',
+    description:'Ongewenste berichten'
+  },
+  other:{
+    label:'Overig',
+    color:'#94a3b8',
+    icon:'mail',
+    description:'Berichten zonder duidelijke categorie'
+  }
+};
 
-        function closeUtilityDrawer() {
-            document.getElementById('utility-drawer').classList.add('hidden');
-            document.getElementById('utility-drawer').classList.remove('flex');
-            activeUtility = null;
-        }
+$('category-panel').innerHTML=Object.values(categories).map(category=>`
+  <div class="category-item">
+    <div class="category-icon"
+      style="color:${category.color};background:${category.color}15">
+      ${icon(category.icon)}
+    </div>
+    <div class="category-info">
+      <strong>${category.label}</strong>
+      <div>${category.description}</div>
+    </div>
+    <span class="category-check">✓</span>
+  </div>
+`).join('');
 
-        // Modals
-        function openTestModal() { document.getElementById('test-modal').classList.remove('hidden'); }
-        function closeTestModal() { document.getElementById('test-modal').classList.add('hidden'); }
-        function openComposeModal() { document.getElementById('compose-modal').classList.remove('hidden'); }
-        function closeComposeModal() { document.getElementById('compose-modal').classList.add('hidden'); }
+/* INTERACTIEVE DEMO
+   Uitsluitend fictieve voorbeeldberichten.
+   Er worden geen echte e-mails opgehaald. */
 
-        function sendMockEmail() {
-            closeComposeModal();
-            showBanner("Concept opgeslagen — verzenden wordt actief zodra Gmail is gekoppeld.");
-        }
+const demoMails = [
+  {
+    sender:'Google Classroom',
+    subject:'Nieuwe opdracht beschikbaar',
+    cat:'school',
+    date:'09:42',
+    unread:true,
+    body:'Hallo!\n\nEr staat een nieuwe opdracht klaar in Google Classroom.\n\nBekijk de opdracht en lever deze vrijdag in.'
+  },
+  {
+    sender:'Google',
+    subject:'Beveiligingsmelding voor je account',
+    cat:'security',
+    date:'09:21',
+    unread:true,
+    body:'Dit is een fictieve beveiligingsmelding om de Security-categorie te demonstreren.'
+  },
+  {
+    sender:'GitHub',
+    subject:'Nieuwe reactie op je project',
+    cat:'business',
+    date:'08:54',
+    unread:true,
+    body:'De nieuwste versie van het project ziet er goed uit.\n\nDe functionaliteiten kunnen worden getest.'
+  },
+  {
+    sender:'Somtoday',
+    subject:'Roosterwijziging voor morgen',
+    cat:'school',
+    date:'08:31',
+    unread:true,
+    body:'Beste leerling,\n\nHet lesrooster voor morgen is aangepast.\nControleer je actuele rooster.'
+  },
+  {
+    sender:'Instagram',
+    subject:'Je hebt een nieuwe volger',
+    cat:'socials',
+    date:'08:15',
+    unread:true,
+    body:'Dit is een voorbeeld van een sociale media-notificatie.'
+  },
+  {
+    sender:'Webshop',
+    subject:'Ontdek onze nieuwste aanbiedingen',
+    cat:'promotions',
+    date:'Gisteren',
+    unread:false,
+    body:'Dit is een voorbeeld van een commerciële nieuwsbrief.'
+  },
+  {
+    sender:'Alex',
+    subject:'Afspreken dit weekend?',
+    cat:'personal',
+    date:'Gisteren',
+    unread:false,
+    body:'Hey!\n\nHeb je dit weekend tijd om af te spreken?\n\nGroetjes,\nAlex'
+  },
+  {
+    sender:'Game Studio',
+    subject:'Nieuwe game-update beschikbaar',
+    cat:'gaming',
+    date:'Gisteren',
+    unread:false,
+    body:'De nieuwste game-update is beschikbaar.\nBekijk de nieuwe functies en verbeteringen.'
+  }
+];
 
-        function toggleSidebar() {
-            const sidebar = document.getElementById('ai-sidebar');
-            sidebar.classList.toggle('hidden');
-            sidebar.classList.toggle('fixed');
-            sidebar.classList.toggle('inset-y-0');
-            sidebar.classList.toggle('left-0');
-        }
+let currentCategory='all';
 
-        // Start met lege inbox
-        renderEmails();
-    </script>
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="app.js"></script>
+function renderDemo(){
+
+  const tabs=[
+    ['all','Alles'],
+    ...Object.entries(categories).map(([key,c])=>[key,c.label])
+  ];
+
+  $('demo-tabs').innerHTML=tabs.map(([key,label])=>`
+    <button class="preview-tab ${currentCategory===key?'active':''}"
+      onclick="filterDemo('${key}')">
+      ${label}
+    </button>
+  `).join('');
+
+  const filtered=demoMails
+    .map((mail,index)=>({...mail,index}))
+    .filter(mail=>currentCategory==='all'||mail.cat===currentCategory);
+
+  if(!filtered.length){
+    $('demo-mails').innerHTML=`
+      <div style="padding:80px 20px;text-align:center;color:#929caf;font-size:13px">
+        Geen voorbeeldberichten in deze categorie.
+      </div>`;
+    return;
+  }
+
+  $('demo-mails').innerHTML=filtered.map(mail=>{
+    const c=categories[mail.cat];
+
+    return `
+      <button class="preview-row ${mail.unread?'unread':''}"
+        onclick="openDemoMail(${mail.index})">
+
+        <span class="checkbox-demo"></span>
+
+        <span class="avatar"
+          style="background:${c.color}20;color:${c.color}">
+          ${mail.sender.charAt(0)}
+        </span>
+
+        <span class="preview-sender">${mail.sender}</span>
+
+        <span class="preview-badge"
+          style="background:${c.color}15;color:${c.color}">
+          ${c.label}
+        </span>
+
+        <span class="preview-subject">${mail.subject}</span>
+
+        <span class="preview-date">${mail.date}</span>
+
+      </button>
+    `;
+  }).join('');
+}
+
+function filterDemo(category){
+  currentCategory=category;
+  renderDemo();
+}
+
+function openDemoMail(index){
+  const mail=demoMails[index];
+
+  $('demo-subject').textContent=mail.subject;
+  $('demo-sender').textContent='Van: '+mail.sender;
+  $('demo-body').textContent=mail.body;
+
+  $('demo-dialog').showModal();
+}
+
+/* WEB-APP OPENEN */
+
+function openApp(){
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec\/?$/.test(APP_URL)){
+    alert('De EASYMAIL web-app-link is nog niet ingesteld.');
+    return;
+  }
+
+  window.location.href=APP_URL;
+}
+
+/* DOWNLOAD EN INSTALLATIE */
+
+const installInstructions={
+  windows:`
+    <ol>
+      <li>Open EASYMAIL in Google Chrome of Microsoft Edge.</li>
+      <li>Open het menu rechtsboven in je browser.</li>
+      <li>Kies de installatie- of snelkoppelingsoptie, indien beschikbaar.</li>
+      <li>Open EASYMAIL voortaan via je bureaublad.</li>
+    </ol>
+  `,
+  mac:`
+    <ol>
+      <li>Open EASYMAIL in Safari of Google Chrome.</li>
+      <li>Gebruik de optie Voeg toe aan Dock of maak een snelkoppeling, indien beschikbaar.</li>
+      <li>Open EASYMAIL vanuit je Dock of applicatieoverzicht.</li>
+    </ol>
+  `,
+  mobile:`
+    <ol>
+      <li>Open EASYMAIL in Safari of Chrome.</li>
+      <li>Open het deelmenu of browsermenu.</li>
+      <li>Kies Zet op beginscherm of Toevoegen aan startscherm, indien beschikbaar.</li>
+      <li>Open EASYMAIL via het nieuwe pictogram.</li>
+    </ol>
+  `
+};
+
+function selectPlatform(platform){
+  document.querySelectorAll('[data-platform]').forEach(button=>{
+    button.classList.toggle(
+      'active',
+      button.dataset.platform===platform
+    );
+  });
+
+  $('install-instructions').innerHTML=
+    installInstructions[platform];
+}
+
+function showDownload(){
+  const platform=navigator.platform||'';
+  const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
+
+  selectPlatform(
+    mobile?'mobile':/Mac/i.test(platform)?'mac':'windows'
+  );
+
+  $('download-dialog').showModal();
+}
+
+function closeDialog(id){
+  $(id).close();
+}
+
+document.querySelectorAll('dialog').forEach(dialog=>{
+  dialog.addEventListener('click',event=>{
+    if(event.target===dialog){
+      const rect=dialog.getBoundingClientRect();
+
+      if(
+        event.clientX<rect.left||
+        event.clientX>rect.right||
+        event.clientY<rect.top||
+        event.clientY>rect.bottom
+      ){
+        dialog.close();
+      }
+    }
+  });
+});
+
+/* SCROLL ANIMATIES */
+
+if('IntersectionObserver' in window){
+  const observer=new IntersectionObserver(entries=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  },{threshold:0.08});
+
+  document.querySelectorAll('.reveal').forEach(element=>{
+    observer.observe(element);
+  });
+}else{
+  document.querySelectorAll('.reveal').forEach(element=>{
+    element.classList.add('visible');
+  });
+}
+
+/* START */
+
+$('year').textContent=new Date().getFullYear();
+
+initIcons();
+renderDemo();
+
+</script>
+
 </body>
 </html>
