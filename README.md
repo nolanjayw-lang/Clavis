@@ -23,12 +23,12 @@ Voor de verdeling van de taken maken wij gebruik van **GitHub Issues** en werken
 
 ## Hoofdissues
 - [D) Klantvraag en ontwerp](https://github.com/nolanjayw-lang/Clavis/issues/9)
-- [E) Bouw en eerste tests](https://github.com/TEAM/REPO/issues/NUMMER-E)
-- [I) Verbetering en hertests](https://github.com/TEAM/REPO/issues/NUMMER-I)
-- [M) Uitleg en samenwerking](https://github.com/TEAM/REPO/issues/NUMMER-M)
+- [E) Bouw en eerste tests](https://github.com/nolanjayw-lang/Clavis/issues/10)
+- [I) Verbetering en hertests](https://github.com/nolanjayw-lang/Clavis/issues/12)
+- [M) Uitleg en samenwerking](https://github.com/nolanjayw-lang/Clavis/issues/13)
 
 ## Zo gebruik je het
-1. [Waar begin je?]
+1. [Waar begin je?] 
 2. [Wat doe je en wat zie je daarna?]
 
 ## Code en demo
