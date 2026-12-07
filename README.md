@@ -8,7 +8,7 @@ Hieronder staat het overzicht van ons projectteam, inclusief de verdeling van de
 
 | Naam | Rol | GitHub-gebruikersnaam |
 | :--- | :--- | :--- |
-| **Nolan-Jay** | Manager | [Nolanjayw-lang |
+| **Nolan-Jay** | Manager | Nolanjayw-lang |
 | **Jack** | Chef-product | Flagguessr |
 | **Nando** | Chef-kwaliteit | NandoH252 |
 | **Joppe** | Chef-marketing| Joppeusing |
