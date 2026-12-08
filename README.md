@@ -28,10 +28,10 @@ Voor de verdeling van de taken maken wij gebruik van **GitHub Issues** en werken
 - [M) Uitleg en samenwerking](https://github.com/nolanjayw-lang/Clavis/issues/13)
 
 ## Zo gebruik je het
-1. [Waar begin je?] 
-2. [Wat doe je en wat zie je daarna?]
+1. [Waar begin je?] Je logt in.
+2. [Wat doe je en wat zie je daarna?] 
 
 ## Code en demo
 - [Broncode](https://github.com/TEAM/REPO)
-- [Open de demo](https://JULLIE-DEMO)
+- [Open de demo]([https://JULLIE-DEMO](https://script.google.com/a/macros/fiorettileerling.nl/s/AKfycbzPfOT-X_VJaXsCGGwpDgl4wqWAlHwprkj4s4lJcfZA8wfEveqlU0yCtmlBBJMmhxgeWg/exec))
 
