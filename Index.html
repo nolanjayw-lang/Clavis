@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EASYMAIL — Smart Inbox</title>
+<title>EASYMAIL - Testmailbox</title>
 
 <style>
 *{box-sizing:border-box}
@@ -157,6 +157,11 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
   .toolbar{padding:8px 10px}
   .panel{padding:17px}
 }
+
+.demo-banner{padding:10px 18px;font-size:12px;color:var(--text);background:var(--soft);border-bottom:1px solid var(--line);line-height:1.5}
+.quality-row{border-bottom:1px solid var(--line);padding:10px 0;line-height:1.6;overflow-wrap:anywhere}
+.quality-row strong{display:block;font-size:13px}
+.quality-result{font-size:12px;color:var(--muted)}
 </style>
 </head>
 
@@ -176,7 +181,7 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
 
     <div class="logo-text">
       <div class="brand">EASYMAIL</div>
-      <div class="tagline">Smart Inbox</div>
+      <div class="tagline">Fictieve testmailbox</div>
     </div>
 
     <button class="primary icon-button" onclick="compose()" title="Nieuw bericht">
@@ -196,9 +201,21 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
   </button>
 
   <button class="nav" onclick="setView('spamfolder')">
-    <span data-icon="spam"></span> Gmail-spam
+    <span data-icon="spam"></span> Testspam
   </button>
 
+  <button class="nav" onclick="setView('sentfolder')">
+    <span data-icon="send"></span> Verzonden (test)
+  </button>
+  <button class="nav" onclick="openModal('demo-add')">
+    <span data-icon="compose"></span> Testmail toevoegen
+  </button>
+  <button class="nav" onclick="runQuality()">
+    <span data-icon="checks"></span> Kwaliteitsproef
+  </button>
+  <button class="nav" onclick="resetDemo()">
+    <span data-icon="refresh"></span> Herstel beginstand
+  </button>
   <div class="stats">
     <button class="stat" onclick="setView('unread')">
       <strong id="stat-unread">0</strong>
@@ -286,6 +303,7 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
   </button>
 </header>
 
+<div class="demo-banner">Testomgeving met Google Sheets. Geen Gmail-toegang en geen echte verzending. Gebruik alleen verzonnen gegevens.</div>
 <div class="tabs" id="tabs"></div>
 
 <div class="toolbar">
@@ -334,7 +352,7 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
 <div class="list" id="list">
   <div id="rows">
     <div class="empty">
-      <div class="spinner"></div> Gmail verbinden...
+      <div class="spinner"></div> Testmails ophalen...
     </div>
   </div>
 
@@ -414,7 +432,7 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
 
     <div class="field">
       <label>Aan</label>
-      <input id="to" placeholder="naam@gmail.com">
+      <input id="to" placeholder="klant@voorbeeld.test">
     </div>
 
     <details>
@@ -434,7 +452,7 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
     </div>
 
     <button class="primary" id="send" onclick="send()">
-      <span data-icon="send"></span> Versturen
+      <span data-icon="send"></span> Test versturen
     </button>
   </div>
 </div>
@@ -472,8 +490,7 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
     <strong>Smart Sorter</strong>
 
     <p class="muted" style="line-height:1.8">
-      EASYMAIL combineert Google Sheets, Gmail-categorieën,
-      afzenderherkenning en handmatige correcties.
+      EASYMAIL leest de filterregels rechtstreeks uit Google Sheets. De regels worden opnieuw opgehaald bij Synchroniseren.
     </p>
 
     <p id="sheet-info" class="green"></p>
@@ -487,14 +504,12 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
     <strong>Privacy en beveiliging</strong>
 
     <p class="muted" style="line-height:1.8">
-      EASYMAIL bewaart geen Google-wachtwoorden.
-      E-mailinhoud wordt niet naar externe AI-diensten gestuurd.
-      Contacten en trainingsgegevens worden per gebruiker bewaard.
+      Deze testversie gebruikt geen echte mailbox of accountgegevens.
+      Gebruik alleen fictieve gegevens. De testmails worden in Google Sheets opgeslagen, gescheiden per testsessie.
+      Na 24 uur begint een nieuwe sessie. Oude gegevens worden overschreven bij hergebruik van de sessieplaats.
     </p>
 
-    <button class="secondary" onclick="window.open('https://myaccount.google.com/connections','_blank','noopener,noreferrer')">
-      Google-toegang beheren
-    </button>
+    <button class="secondary" onclick="resetDemo()">Herstel alle testgegevens</button>
 
     <div class="divider"></div>
 
@@ -505,6 +520,22 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
   </div>
 </div>
 
+<div class="modal hidden" id="demo-add"><div class="panel small">
+  <div class="top"><h2>Fictieve mail toevoegen</h2><button class="close" onclick="closeModal('demo-add')">×</button></div>
+  <p class="muted">Verzin een mail. EASYMAIL bepaalt zelf de categorie.</p>
+  <div class="field"><label for="demo-name">Naam afzender</label><input id="demo-name" maxlength="60" value="Voorbeeldwinkel"></div>
+  <div class="field"><label for="demo-address">Fictief adres</label><input id="demo-address" value="actie@winkel.test"></div>
+  <div class="field"><label for="demo-subject">Onderwerp</label><input id="demo-subject" maxlength="120" placeholder="Bijvoorbeeld: aanbieding voor de toetsweek"></div>
+  <div class="field"><label for="demo-text">Bericht</label><textarea id="demo-text" rows="4" maxlength="600"></textarea></div>
+  <button class="primary" id="demo-add-button" onclick="addDemo()">Toevoegen en sorteren</button>
+</div></div>
+<div class="modal hidden" id="quality"><div class="panel">
+  <div class="top"><h2>Kwaliteitsproef</h2><button class="close" onclick="closeModal('quality')">×</button></div>
+  <p class="muted">De server leest Testmails en Filterregels uit Google Sheets en sorteert zonder handmatige correcties. Herstel de beginstand voor de handmatige hertest.</p>
+  <p id="quality-summary" aria-live="polite"></p>
+  <div id="quality-results"></div>
+  <div class="actions"><button class="primary" onclick="runQuality()">Voer opnieuw uit</button><button class="secondary" onclick="downloadQuality()">Download resultaat (JSON)</button></div>
+</div></div>
 <div class="toast hidden" id="toast"></div>
 
 <script>
@@ -566,9 +597,25 @@ function initIcons(){
   });
 }
 
-function rpc(name,...args){
-  return new Promise((ok,fail)=>google.script.run
-    .withSuccessHandler(ok).withFailureHandler(fail)[name](...args));
+let demoSession = null;
+let sessionPromise = null;
+function callServer(name,...args){
+  return new Promise((ok,fail)=>google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[name](...args));
+}
+async function rpc(name,...args){
+  if(!demoSession){
+    if(!sessionPromise){
+      let previous = '';
+      try{previous=sessionStorage.getItem('easymail-demo-session')||''}catch(e){}
+      sessionPromise=callServer('startDemo',previous).then(id=>{
+        demoSession=id;
+        try{sessionStorage.setItem('easymail-demo-session',id)}catch(e){}
+        return id;
+      }).catch(e=>{sessionPromise=null;throw e});
+    }
+    await sessionPromise;
+  }
+  return callServer('demoRpc',demoSession,name,args);
 }
 
 function esc(value){
@@ -642,7 +689,7 @@ async function load(append=false){
     offset=data.offset;
     more=data.more;
 
-    $('account').textContent=data.account||'Gmail verbonden';
+    $('account').textContent=data.account||'Fictieve testmailbox';
     $('filter-status').textContent=filterStatus;
     $('sheet-info').textContent=filterStatus;
 
@@ -704,7 +751,7 @@ function render(){
   const query=$('search').value.toLowerCase().trim();
 
   const filtered=mails.filter(mail=>{
-    const match=['all','spamfolder'].includes(view)||
+    const match=['all','spamfolder','sentfolder'].includes(view)||
       (view==='unread'?mail.unread:
        view==='starred'?mail.star:mail.cat===view);
 
@@ -812,7 +859,7 @@ async function setView(nextView){
 
   selected.clear();
 
-  const nextFolder=nextView==='spamfolder'?'spam':'inbox';
+  const nextFolder=nextView==='spamfolder'?'spam':nextView==='sentfolder'?'sent':'inbox';
 
   view=nextView;
 
@@ -820,7 +867,7 @@ async function setView(nextView){
     all:'Inbox',
     unread:'Ongelezen',
     starred:'Favorieten',
-    spamfolder:'Gmail-spam'
+    spamfolder:'Testspam',sentfolder:'Verzonden (test)'
   }[view]||'Inbox');
 
   $('sidebar').classList.remove('open');
@@ -981,7 +1028,7 @@ function smartFilter(){
   }
 
   $('search').value=query;
-  setView('all');
+  if(folder==='inbox')setView('all');else searchChanged();
 }
 
 $('smart-filter').addEventListener('keydown',e=>{
@@ -1002,7 +1049,7 @@ async function openMail(mail){
   const request=++token;
 
   $('subject').textContent=mail.subject;
-  $('sender').textContent=mail.from+' · '+mail.date;
+  $('sender').textContent=mail.from+' - '+mail.date;
   $('read-badge').innerHTML=badge(mail.cat);
   $('body').textContent='Bericht laden...';
   $('images').replaceChildren();
@@ -1013,7 +1060,7 @@ async function openMail(mail){
 
   $('category-select').value=mail.cat;
   $('remember').checked=false;
-  $('sort-reason').textContent='Sortering: '+mail.reason;
+  $('sort-reason').textContent='Mail-ID: '+mail.id+' / Sortering: '+mail.reason;
 
   document.querySelector('#read details').open=false;
   openModal('read');
@@ -1088,7 +1135,7 @@ async function saveCategory(){
 
     if(current===mail){
       $('read-badge').innerHTML=badge(mail.cat);
-      $('sort-reason').textContent=mail.reason;
+      $('sort-reason').textContent='Mail-ID: '+mail.id+' / Sortering: '+mail.reason;
     }
 
     toast('Categorie opgeslagen.');
@@ -1201,12 +1248,13 @@ async function send(){
     );
 
     closeModal('compose');
-    toast('E-mail succesvol verstuurd.');
+    if(folder==='sent')await load(false);
+    toast('Testmail opgeslagen in Verzonden. Er is niets echt verstuurd.');
 
   }catch(e){error(e)}
   finally{
     $('send').disabled=false;
-    $('send').innerHTML=icon('send')+' Versturen';
+    $('send').innerHTML=icon('send')+' Test versturen';
   }
 }
 
@@ -1318,6 +1366,55 @@ try{
   if(['dark','light','midnight'].includes(saved))
     document.documentElement.dataset.theme=saved;
 }catch(e){}
+
+// TESTOMGEVING
+let qualityReport=null;
+async function runQuality(){
+  openModal('quality');
+  qualityReport=null;
+  $('quality-summary').textContent='Testen worden uitgevoerd...';
+  $('quality-results').replaceChildren();
+  try{
+    const report=await rpc('testSorter');
+    qualityReport=report;
+    $('quality-summary').textContent=report.passed+' van '+report.total+' tests geslaagd. Versie: '+report.version+'. '+report.filterCount+' filterregels. Testset: '+report.fixtureFingerprint+'. Regels: '+report.ruleFingerprint+'.';
+    report.tests.forEach(test=>{
+      const row=document.createElement('div');
+      row.className='quality-row';
+      row.innerHTML='<strong>'+esc(test.id+' - '+test.subject)+'</strong><div class="quality-result">'+esc(test.scenario)+'<br>Afzender: '+esc(test.address)+'<br>Verwacht: '+esc(cats[test.expected]?.[0]||test.expected)+'<br>Werkelijk: '+esc(cats[test.actual]?.[0]||test.actual)+'<br>Reden: '+esc(test.reason)+'</div><strong class="'+(test.passed?'green':'danger')+'">'+(test.passed?'Geslaagd':'Niet geslaagd')+'</strong>';
+      $('quality-results').appendChild(row);
+    });
+  }catch(e){$('quality-summary').textContent='Test mislukt: '+(e.message||e);error(e)}
+}
+function downloadQuality(){
+  if(!qualityReport)return toast('Voer eerst de proef uit.');
+  const url=URL.createObjectURL(new Blob([JSON.stringify(qualityReport,null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='easymail-testresultaten.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function addDemo(){
+  if(busy||bulkBusy)return;
+  $('demo-add-button').disabled=true;
+  try{
+    const result=await rpc('addDemoMail',$('demo-name').value,$('demo-address').value,$('demo-subject').value,$('demo-text').value);
+    closeModal('demo-add');
+    $('demo-subject').value='';$('demo-text').value='';$('search').value='';
+    $('smart-filter').value='';
+    view='all';folder='inbox';$('title').textContent='Inbox';
+    await load(false);
+    toast('Opgeslagen. Mail-ID: '+result.id+'. Categorie: '+(cats[result.cat]?.[0]||result.cat));
+  }catch(e){error(e)}finally{$('demo-add-button').disabled=false}
+}
+async function resetDemo(){
+  if(busy||bulkBusy||!confirm('Je eigen testmailbox opnieuw vullen vanuit Testmails? De gedeelde filterregels blijven staan.'))return;
+  try{
+    await rpc('resetDemo');
+    document.querySelectorAll('.modal:not(.hidden)').forEach(modal=>closeModal(modal.id));
+    $('search').value='';$('smart-filter').value='';$('sort').value='new';
+    view='all';folder='inbox';$('title').textContent='Inbox';
+    await load(false);toast('Beginstand uit Testmails hersteld.');
+  }catch(e){error(e)}
+}
 
 // START EASYMAIL
 
