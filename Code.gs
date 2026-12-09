@@ -91,34 +91,35 @@ function result_(category, reason) {
 
 // GEWOGEN SPREADSHEETREGELS
 
+const compiledRules_ = new WeakMap();
 function classifySheet_(mail, rules) {
   const scores = {};
   const matches = {};
   const domain = mail.address.split('@').pop() || '';
 
-  rules.forEach(rule => {
-    const keyword = rule.keyword;
-
-    const isDomain =
-      /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(keyword);
-
-    let score = 0;
-
-    if (isDomain) {
-      if (domainMatches_(domain, keyword))
-        score = 35;
-    } else {
-      if (contains_(mail.subject, keyword))
-        score += 12;
-
-      if (contains_(mail.from, keyword))
-        score += 8;
-
-      if (contains_(mail.text, keyword))
-        score += 2;
+  let compiled = compiledRules_.get(rules);
+  if (!compiled) {
+    compiled = rules.map(rule => {
+      const keyword = rule.keyword;
+      const isDomain = /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(keyword);
+      const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      return {keyword,category:rule.category,isDomain,rx:isDomain?null:new RegExp('(^|[^a-z0-9])'+escaped+'($|[^a-z0-9])','i')};
+    });
+    compiledRules_.set(rules,compiled);
+  }
+  const subject=normalize_(mail.subject), from=normalize_(mail.from), text=normalize_(mail.text);
+  compiled.forEach(rule => {
+    const keyword=rule.keyword;
+    let score=0;
+    if(rule.isDomain) { if(domainMatches_(domain,keyword)) score=35; }
+    else {
+      if(rule.rx.test(subject)) score+=12;
+      if(rule.rx.test(from)) score+=8;
+      if(rule.rx.test(text)) score+=2;
     }
-
     if (!score) return;
+    // Spam vereist een sterk signaal; losse treffers in tekst zijn niet genoeg.
+    if (rule.category === 'spam') return;
 
     if (!scores[rule.category]) {
       scores[rule.category] = [];
@@ -180,6 +181,29 @@ function classify_(mail, training, manualRules, sheetRules) {
 
   if (security.test(subject))
     return result_('security', 'Beveiligingsmelding');
+
+  // Context vóór losse trefwoorden: transacties, beveiliging en afzender.
+  const schoolSender = /(^|\.)(school\.test|demo\.magister\.test|fioretti\.nl|fiorettileerling\.nl|magister\.net|magister\.nl|somtoday\.nl|classroom\.google\.com|itslearning\.com|zermelo\.nl)$/.test(domain) || domain.endsWith('.edu');
+  const strongSecurity = /\b(verificatiecode|bevestigingscode|authenticatiecode|beveiligingscode|wachtwoord (gewijzigd|resetten|herstellen|vergeten)|nieuw apparaat aangemeld|account geblokkeerd|verdachte inlogpoging|two-factor authentication)\b/.test(subject);
+  if (strongSecurity) return result_('security','Specifieke beveiligingsmelding');
+  if (schoolSender) return result_('school','Bekende onderwijsafzender');
+
+  // Alleen sterke spam-signalen in het onderwerp; niet een woord in de tekst.
+  const fraud = /\b(claim je prijs|claim your winnings|lottery winner|loterij gewonnen|onverwachte erfenis|unclaimed inheritance|nigeriaanse prins|guaranteed profits|gegarandeerd rendement|advance fee|get rich quick|word snel rijk)\b/.test(subject);
+  if (fraud && !/waarschuwing|pas op|voorbeeld|uitleg/.test(subject)) return result_('spam','Sterke misleidende prijs- of fraudemelding');
+
+  const transaction = /^(?:(?:re|fw|fwd):\s*)*(factuur|invoice|offerte|betalingsherinnering|betalingsbevestiging|orderbevestiging|bestelbevestiging|bestelling verzonden|pakket bezorgd|retourbevestiging|verzendbevestiging)\b/.test(subject);
+  if (transaction) return result_('business','Concreet transactieonderwerp');
+  const gamingEvent = /\b(game tournament|match ended|patch notes|game update|season rewards|battle pass|game rewards|nieuwe game-update)\b/.test(subject);
+  const commercial = /\b(korting|kortingscode|aanbieding|nieuwsbrief|newsletter|discount|special offer|limited time offer|black friday|cyber monday|actieprijs|laatste kans|premium offer|shop now|gratis verzending|flash sale|nieuwe collectie|koop nu|bestel nu)\b/.test(subject);
+  // De bestaande spreadsheetregel voor Chess blijft leidend bij reclame,
+  // maar een reguliere wedstrijdmelding is geen spam.
+  const spamDomain = sheetRules.some(r => r.category === 'spam' && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(r.keyword) && domainMatches_(domain,r.keyword));
+  if (gamingEvent && !commercial) return result_('gaming','Concrete spel- of wedstrijdmelding');
+  if (spamDomain && commercial) return result_('spam','Domeinregel gecombineerd met reclame');
+  if (commercial) return result_('promotions','Commerciële bedoeling van onderwerp');
+  if (/\b(nieuw vriendschapsverzoek|nieuw volgverzoek|nieuwe volger|nieuwe connectie|nieuwe reactie|heeft je getagd|new follower|friend request|commented on your post|new subscriber)\b/.test(subject)) return result_('socials','Concrete sociale melding');
+  if (/\b(toets|proefwerk|huiswerk|roosterwijziging|inleveropdracht|lesuitval|toetsweek)\b/.test(subject) && /\b(docent|leerling|klas|wiskunde|les|planning|rooster)\b/.test(subject+' '+text)) return result_('school','Schoolonderwerp met onderwijscontext');
 
   // Gebruik de filterregels uit de oorspronkelijke spreadsheet.
 
@@ -257,7 +281,7 @@ function classify_(mail, training, manualRules, sheetRules) {
     }
   });
 
-  if (best)
+  if (best && best !== 'spam')
     return result_(best, 'Vergelijkbaar met eerdere correcties');
 
   // Aanvullende trefwoorden.
@@ -332,7 +356,7 @@ function classify_(mail, training, manualRules, sheetRules) {
   ).sort((a, b) => b[1] - a[1]);
 
   if (
-    ranked[0][1] >= 5 &&
+    ranked[0][0] !== 'spam' && ranked[0][1] >= 5 &&
     ranked[0][1] - ranked[1][1] >= 2
   ) {
     return result_(
@@ -539,7 +563,7 @@ const FIXTURES = [
 // Database: de bestaande EASYMAIL-spreadsheet uit de oorspronkelijke Code.gs.
 // Gebruik geen nieuwe spreadsheet en lees nooit het tabblad Logins.
 const SPREADSHEET_ID = '1urZEXWZs0LWGoXjvSxvc9nxzLAX0b-ImnXkxpAsCv_k';
-const DEMO = { version: 'test-3-bestaande-sheets', maxAge: 24 * 60 * 60 * 1000, maxSessions: 20, blockSize: 40, maxFixtures: 30, pageSize: 100 };
+const DEMO = { version: 'test-4-100-mails', maxAge: 24 * 60 * 60 * 1000, maxSessions: 20, blockSize: 120, maxFixtures: 100, pageSize: 100, firstSessionRow: 22, firstMailboxRow: 802, maxExtra: 20 }; 
 const HEADERS = {
   Filterregels: ['zoekwoord','label'],
   Testmails: ['ID','Afzender','Adres','Onderwerp','Bericht','Verwacht','Vooraf spam','Scenario'],
@@ -552,6 +576,7 @@ const LABELS = {
   reclame:'promotions', gaming:'gaming', spam:'spam', overig:'other', other:'other'
 };
 let dbCache_ = null;
+const tableCache_ = Object.create(null);
 
 // Eenmalig uitvoeren vanuit de Apps Script-editor.
 // Bestaande tabbladen en rijen worden niet overschreven.
@@ -586,10 +611,11 @@ function setupDatabase() {
     });
     // Vergroot zo nodig alleen de nieuwe testtabbladen. Bestaande data blijft staan.
     const mailbox = table_('Mailbox');
-    const needed = 1 + DEMO.maxSessions * DEMO.blockSize;
+    const needed = DEMO.firstMailboxRow - 1 + DEMO.maxSessions * DEMO.blockSize;
     if (mailbox.getMaxRows() < needed) mailbox.insertRowsAfter(mailbox.getMaxRows(),needed-mailbox.getMaxRows());
     const sessions = table_('Sessies');
-    if (sessions.getMaxRows() < DEMO.maxSessions+1) sessions.insertRowsAfter(sessions.getMaxRows(),DEMO.maxSessions+1-sessions.getMaxRows());
+    const sessionNeeded=DEMO.firstSessionRow-1+DEMO.maxSessions;
+    if (sessions.getMaxRows() < sessionNeeded) sessions.insertRowsAfter(sessions.getMaxRows(),sessionNeeded-sessions.getMaxRows());
     SpreadsheetApp.flush();
     console.log('Bestaande spreadsheet: ' + ss.getUrl());
     console.log(activeRules.length + ' geldige filterregels. Testmails, Mailbox en Sessies zijn beschikbaar. Logins is niet gelezen of gewijzigd.');
@@ -603,6 +629,7 @@ function db_() {
 }
 function table_(name) {
   if (!Object.prototype.hasOwnProperty.call(HEADERS,name)) throw new Error('Ongeldig tabblad.');
+  if(tableCache_[name]) return tableCache_[name];
   const sheet = db_().getSheetByName(name);
   if (!sheet) throw new Error('Tabblad ontbreekt: ' + name + '. Voer setupDatabase uit.');
   const headers = sheet.getRange(1,1,1,HEADERS[name].length).getDisplayValues()[0];
@@ -611,9 +638,10 @@ function table_(name) {
     const second = normalize_(headers[1]).trim();
     if (!['zoekwoord','trefwoord','keyword'].includes(first) || !['label','categorie','category'].includes(second))
       throw new Error('Filterregels moet in A1 zoekwoord en in B1 label hebben. Er is niets gewijzigd.');
-  } else if (headers.some((value,i) => value !== HEADERS[name][i])) {
+  } else if (headers.some((value,i) => normalize_(value).trim().replace(/\s+/g,' ') !== normalize_(HEADERS[name][i]).trim())) {
     throw new Error('Kolomkoppen wijken af in ' + name + '. Er is niets gewijzigd.');
   }
+  tableCache_[name]=sheet;
   return sheet;
 }
 function safeCell_(value) {
@@ -645,7 +673,7 @@ function rulesFromSheet_() {
 }
 function fixturesFromSheet_() {
   const rows = readRows_('Testmails');
-  if (!rows.length || rows.length > DEMO.maxFixtures) throw new Error('Gebruik 1 tot 30 vaste testmails.');
+  if (!rows.length || rows.length > DEMO.maxFixtures) throw new Error('Gebruik 1 tot '+DEMO.maxFixtures+' vaste testmails.');
   const ids = new Set();
   return rows.map(([id,sender,address,subject,text,expected,spam,scenario]) => {
     id = String(id).trim(); address = String(address).trim().toLowerCase(); expected = normalize_(expected).trim();
@@ -675,8 +703,8 @@ function locked_(fn) {
   try { return fn(); } finally { lock.releaseLock(); }
 }
 function validSession_(id) { return typeof id==='string' && /^[a-f0-9-]{36}$/i.test(id); }
-function sessionRows_() { return table_('Sessies').getRange(2,1,DEMO.maxSessions,5).getValues(); }
-function firstMailRow_(slot) { return 2+slot*DEMO.blockSize; }
+function sessionRows_() { return table_('Sessies').getRange(DEMO.firstSessionRow,1,DEMO.maxSessions,5).getValues(); }
+function firstMailRow_(slot) { return DEMO.firstMailboxRow+slot*DEMO.blockSize; }
 function freshState_(slot) {
   return {slot,expires:Date.now()+DEMO.maxAge,changes:{},extra:seedMails_(),rules:{},training:[],contacts:[]};
 }
@@ -685,6 +713,11 @@ function findMail_(state,id) {
   const mail=allMails_(state).find(item=>item.id===id);
   if (!mail) throw new Error('Bericht niet gevonden.');
   return mail;
+}
+let dateFormat_;
+function formatDate_(ms) {
+  try { if(!dateFormat_) dateFormat_=new Intl.DateTimeFormat('nl-NL',{timeZone:'Europe/Amsterdam',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}); return dateFormat_.format(new Date(ms)); }
+  catch(e) { return Utilities.formatDate(new Date(ms),'Europe/Amsterdam','dd MMM HH:mm'); }
 }
 function readState_(id) {
   if (!validSession_(id)) return null;
@@ -696,24 +729,29 @@ function readState_(id) {
   if (raw.some(r=>r[0]!=='' && r[0]!==id)) throw new Error('Mailboxgegevens inconsistent. Laat de eigenaar de database controleren.');
   const extra=raw.filter(r=>r[0]===id && r[1]).map(r=>({
     id:String(r[1]),sender:String(r[2]),address:String(r[3]),from:String(r[2])+' <'+String(r[3])+'>',subject:String(r[4]),text:String(r[5]),
-    time:Number(r[6]),date:Utilities.formatDate(new Date(Number(r[6])),'Europe/Amsterdam','dd MMM HH:mm'),
+    time:Number(r[6]),date:formatDate_(Number(r[6])),
     unread:r[7]===true,star:r[8]===true,spam:r[9]===true,folder:String(r[10]),gmailCategory:''
   }));
-  return {slot,expires:Number(row[1]),extra,changes:{},rules:JSON.parse(row[2]||'{}'),training:JSON.parse(row[3]||'[]'),contacts:JSON.parse(row[4]||'[]')};
+  const rowById=new Map(raw.flatMap((r,i)=>r[0]===id&&r[1]?[[String(r[1]),firstMailRow_(slot)+i]]:[]));
+  return {slot,expires:Number(row[1]),extra,changes:{},rowById,rules:JSON.parse(row[2]||'{}'),training:JSON.parse(row[3]||'[]'),contacts:JSON.parse(row[4]||'[]')};
 }
 function saveState_(id,state) {
   const rows=allMails_(state).map(mail=>[id,mail.id,mail.sender,mail.address,mail.subject,mail.text,mail.time,mail.unread,mail.star,mail.spam,mail.folder].map(safeCell_));
   if (rows.length>DEMO.blockSize) throw new Error('Testmailbox vol. Herstel de beginstand.');
   while (rows.length<DEMO.blockSize) rows.push(Array(11).fill(''));
   table_('Mailbox').getRange(firstMailRow_(state.slot),1,DEMO.blockSize,11).setValues(rows);
-  table_('Sessies').getRange(state.slot+2,1,1,5).setValues([[id,state.expires,JSON.stringify(state.rules),JSON.stringify(state.training),JSON.stringify(state.contacts)]]);
+  saveSession_(id,state);
   SpreadsheetApp.flush();
+}
+function saveSession_(id,state) {
+  table_('Sessies').getRange(DEMO.firstSessionRow+state.slot,1,1,5).setValues([[id,state.expires,JSON.stringify(state.rules),JSON.stringify(state.training),JSON.stringify(state.contacts)]]);
 }
 // De browser krijgt alleen een willekeurige sleutel voor zijn fictieve mailbox.
 function startDemo(previousId) {
   return locked_(() => {
-    if (validSession_(previousId) && readState_(previousId)) return previousId;
-    const slot=sessionRows_().findIndex(r=>!r[0] || Number(r[1])<=Date.now());
+    const sessions=sessionRows_();
+    if (validSession_(previousId) && sessions.some(r=>r[0]===previousId && Number(r[1])>Date.now())) return previousId;
+    const slot=sessions.findIndex(r=>!r[0] || Number(r[1])<=Date.now());
     if (slot<0) throw new Error('Alle 20 testsessies zijn bezet. Probeer later opnieuw.');
     const id=Utilities.getUuid();
     saveState_(id,freshState_(slot));
@@ -797,7 +835,7 @@ function requiredText_(value, max, label) {
 }
 
 function extraMail_(state, sender, address, subject, text, folder) {
-  if (state.extra.filter(mail=>mail.id.startsWith('X-')).length >= 10 || state.extra.length >= DEMO.blockSize) throw new Error('Maximaal tien extra testmails per sessie.');
+  if (state.extra.filter(mail=>mail.id.startsWith('X-')).length >= DEMO.maxExtra || state.extra.length >= DEMO.blockSize) throw new Error('Maximaal '+DEMO.maxExtra+' extra testmails per sessie.');
   const id = 'X-' + Utilities.getUuid();
   state.extra.push({id, sender, address, from: sender + ' <' + address + '>', subject, text,
     date: 'Zojuist', time: Date.now(), unread: folder === 'inbox', star: false, spam: false, gmailCategory: '', folder});
@@ -814,8 +852,14 @@ function addDemoMail_(state, sender, address, subject, text) {
   return {id, ...classifyDemo_(findMail_(state,id), state)};
 }
 
+function simulatedRecipients_(value) {
+  if(String(value||'').length>1000) throw new Error('Te lange adreslijst.');
+  const addresses=validate_(value).split(',').filter(Boolean);
+  if(addresses.length>10||addresses.some(a=>a.length>120)) throw new Error('Maximaal tien geldige adressen.');
+  return addresses.join(',');
+}
 function sendMail_(state, to, subject, body, cc, bcc, reply) {
-  to = demoAddresses_(to); cc = demoAddresses_(cc); bcc = demoAddresses_(bcc);
+  to = simulatedRecipients_(to); cc = simulatedRecipients_(cc); bcc = simulatedRecipients_(bcc);
   if (!to) throw new Error('Vul een ontvanger in.');
   subject = requiredText_(subject,120,'Onderwerp');
   body = requiredText_(body,600,'Bericht');
@@ -873,18 +917,39 @@ function testOpslag_() {
       const reloaded=readState_(id);
       const mail=findMail_(reloaded,added.id);
       const initial=mail.subject===subject && mail.folder==='inbox' && mail.unread===true;
-      mailAction_(reloaded,added.id,'read');
-      saveState_(id,reloaded);
+      fastMailAction_(id,[added.id],'read');
       const after=findMail_(readState_(id),added.id);
       const report={test:'Opslagproef Google Sheets',input:{id:added.id,subject},expected:{saved:true,unreadAfterRead:false},actual:{saved:initial,unreadAfterRead:after.unread},passed:initial && after.unread===false};
       console.log(JSON.stringify(report,null,2));
       return report;
     } finally {
       table_('Mailbox').getRange(firstMailRow_(slot),1,DEMO.blockSize,11).clearContent();
-      table_('Sessies').getRange(slot+2,1,1,5).clearContent();
+      table_('Sessies').getRange(DEMO.firstSessionRow+slot,1,1,5).clearContent();
       SpreadsheetApp.flush();
     }
   });
+}
+
+// Snelle mutaties: lees alleen de sessie en mail-ID's. Schrijf alleen gewijzigde cellen.
+function fastMailAction_(id, ids, action) {
+  if(!validSession_(id) || !Array.isArray(ids) || ids.length>100) throw new Error('Ongeldige aanvraag.');
+  const slots=sessionRows_();
+  const slot=slots.findIndex(row=>row[0]===id&&Number(row[1])>Date.now());
+  if(slot<0) throw new Error('Testsessie verlopen. Vernieuw de pagina.');
+  const sheet=table_('Mailbox'), first=firstMailRow_(slot);
+  const rows=sheet.getRange(first,1,DEMO.blockSize,2).getValues();
+  if(rows.some(r=>r[0]!==''&&r[0]!==id)) throw new Error('Mailboxgegevens inconsistent.');
+  const lookup=new Map(rows.flatMap((r,i)=>r[0]===id&&r[1]?[[String(r[1]),first+i]]:[]));
+  const success=[],failed=[],numbers=[];
+  [...new Set(ids.map(String))].forEach(mailId=>{const row=lookup.get(mailId);if(row){success.push(mailId);numbers.push(row)}else failed.push(mailId)});
+  const config={read:['H',false],unread:['H',true],star:['I',true],unstar:['I',false],archive:['K','archive'],trash:['K','trash']};
+  if(!Object.prototype.hasOwnProperty.call(config,action)&&!['spam','inbox'].includes(action)) throw new Error('Ongeldige actie.');
+  if(numbers.length){
+    if(config[action]){const [col,val]=config[action];sheet.getRangeList(numbers.map(n=>col+n)).setValue(val);}
+    else {sheet.getRangeList(numbers.map(n=>'J'+n)).setValue(action==='spam');sheet.getRangeList(numbers.map(n=>'K'+n)).setValue(action);}
+    SpreadsheetApp.flush();
+  }
+  return {success,failed};
 }
 
 // Alleen expliciet toegestane acties. De client kan geen andere serverfuncties uitvoeren.
@@ -892,15 +957,23 @@ function demoRpc(id, action, args) {
   if (!Array.isArray(args)) throw new Error('Ongeldige aanvraag.');
   if (action === 'testSorter') return testSorter();
   return locked_(() => {
+    if(action==='mailAction'){const r=fastMailAction_(id,[args[0]],args[1]);if(!r.success.length)throw new Error('Bericht niet gevonden.');return true;}
+    if(action==='bulkMailAction'){if(!['read','unread','trash','archive'].includes(args[1]))throw new Error('Ongeldige bulkactie.');return fastMailAction_(id,args[0],args[1]);}
     let state = readState_(id);
     if (!state) throw new Error('Testsessie verlopen. Vernieuw de pagina voor een nieuwe beginstand.');
-    state.sheetRules = rulesFromSheet_();
+    if(['loadMail','addDemoMail'].includes(action)) state.sheetRules = rulesFromSheet_();
     let result;
     switch(action) {
       case 'loadMail': return loadMail_(state,...args);
-      case 'getMail': return getMail_(state,...args);
-      case 'mailAction': result = mailAction_(state,...args); break;
-      case 'bulkMailAction': result = bulkMailAction_(state,...args); break;
+      case 'getMail': {
+        const result=getMail_(state,args[0]);
+        const mail=findMail_(state,args[0]);
+        if(mail.unread){
+          const row=state.rowById.get(mail.id);
+          if(row){table_('Mailbox').getRange(row,8).setValue(false);SpreadsheetApp.flush();}
+        }
+        return result;
+      }
       case 'learn': result = learn_(state,...args); break;
       case 'resetAI': state.rules = {}; state.training = []; result = true; break;
       case 'resetDemo': state = freshState_(state.slot); result = true; break;
@@ -909,7 +982,8 @@ function demoRpc(id, action, args) {
       case 'addDemoMail': result = addDemoMail_(state,...args); break;
       default: throw new Error('Onbekende testactie.');
     }
-    saveState_(id,state);
+    if(['learn','resetAI','saveContacts'].includes(action)){saveSession_(id,state);SpreadsheetApp.flush();}
+    else saveState_(id,state);
     return result;
   });
 }
