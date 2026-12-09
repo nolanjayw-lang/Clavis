@@ -162,6 +162,11 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
 .quality-row{border-bottom:1px solid var(--line);padding:10px 0;line-height:1.6;overflow-wrap:anywhere}
 .quality-row strong{display:block;font-size:13px}
 .quality-result{font-size:12px;color:var(--muted)}
+.group-heading{padding:10px 18px;font-size:11px;font-weight:650;color:var(--muted);background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.advanced-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.advanced-grid .field{margin:0;min-width:0}.advanced-grid input,.advanced-grid select{width:100%;min-width:0}
+.rule-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px;overflow-wrap:anywhere}.rule-row span{flex:1;min-width:0}
+@media(max-width:550px){.advanced-grid{grid-template-columns:1fr}}
 </style>
 </head>
 
@@ -204,6 +209,9 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
     <span data-icon="spam"></span> Testspam
   </button>
 
+  <button class="nav" onclick="setView('snoozedfolder')">
+    <span data-icon="clock"></span> Uitgesteld <span id="snooze-count" class="nav-count">0</span>
+  </button>
   <button class="nav" onclick="setView('sentfolder')">
     <span data-icon="send"></span> Verzonden (test)
   </button>
@@ -318,6 +326,8 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
       <option value="new">Alle berichten</option>
       <option value="old">Oudste eerst</option>
       <option value="unread">Ongelezen eerst</option>
+      <option value="priority">Belangrijk eerst</option>
+      <option value="group">Groepeer op afzender</option>
     </select>
   </div>
 
@@ -343,6 +353,7 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
     <button onclick="clearSelection()" title="Deselecteren">×</button>
   </div>
 
+  <button class="secondary" id="advanced-button" onclick="openAdvanced()" title="Geavanceerd zoeken"><span data-icon="search"></span> Filters</button>
   <span class="muted" id="result-count"></span>
   <span class="spacer"></span>
 
@@ -408,6 +419,14 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
         <button class="secondary" id="save-category" onclick="saveCategory()">Opslaan</button>
         <button class="secondary" onclick="action('spam')">Spam</button>
         <button class="secondary" onclick="action('inbox')">Naar inbox</button>
+        <select id="snooze-duration" aria-label="Uitstellen"><option value="15">15 min.</option><option value="60">1 uur</option><option value="180">3 uur</option><option value="360">6 uur</option><option value="720">12 uur</option></select>
+        <button class="secondary" id="snooze-action" onclick="snoozeCurrent()"><span data-icon="clock"></span> Uitstellen</button>
+        <button class="secondary hidden" id="unsnooze-action" onclick="snoozeCurrent(0)">Nu terugzetten</button>
+      </div>
+      <div class="actions">
+        <label class="muted" for="sender-preference">Afzender:</label>
+        <select id="sender-preference"><option value="normal">Normaal</option><option value="important">Belangrijk</option><option value="unwanted">Ongewenst</option></select>
+        <button class="secondary" id="sender-save" onclick="saveSenderPreference()">Opslaan</button>
       </div>
 
       <label class="muted" style="display:flex;gap:7px;margin-top:12px">
@@ -501,6 +520,11 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
     </button>
 
     <div class="divider"></div>
+    <strong>Eigen automatiseringen</strong>
+    <p class="muted" style="line-height:1.6">Maak regels voor je eigen fictieve mailbox. Een afzenderregel gebruikt het hele e-mailadres; een onderwerpregel zoekt naar de ingevulde tekst.</p>
+    <button class="secondary" onclick="openAutomations()">Automatiseringen beheren</button>
+    <button class="secondary" onclick="closeModal('settings');setView('archivefolder')">Archief bekijken</button>
+    <div class="divider"></div>
     <strong>Privacy en beveiliging</strong>
 
     <p class="muted" style="line-height:1.8">
@@ -536,6 +560,30 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
   <div id="quality-results"></div>
   <div class="actions"><button class="primary" onclick="runQuality()">Voer opnieuw uit</button><button class="secondary" onclick="downloadQuality()">Download resultaat (JSON)</button></div>
 </div></div>
+<div class="modal hidden" id="advanced"><div class="panel small">
+  <div class="top"><h2>Geavanceerd zoeken</h2><button class="close" onclick="closeModal('advanced')">×</button></div>
+  <p class="muted">Filter de geladen berichten in de huidige map.</p>
+  <div class="advanced-grid">
+    <div class="field"><label for="filter-sender">Afzender</label><input id="filter-sender" placeholder="Naam of e-mailadres"></div>
+    <div class="field"><label for="filter-category">Categorie</label><select id="filter-category"></select></div>
+    <div class="field"><label for="filter-from">Vanaf datum</label><input type="date" id="filter-from"></div>
+    <div class="field"><label for="filter-to">Tot en met datum</label><input type="date" id="filter-to"></div>
+    <div class="field"><label for="filter-read">Leesstatus</label><select id="filter-read"><option value="">Alles</option><option value="unread">Ongelezen</option><option value="read">Gelezen</option></select></div>
+    <div class="field"><label for="filter-star">Favorieten</label><select id="filter-star"><option value="">Alles</option><option value="yes">Favoriet</option><option value="no">Niet favoriet</option></select></div>
+    <div class="field"><label for="filter-body">Berichtinhoud</label><input id="filter-body" placeholder="Zoekwoord"></div>
+  </div>
+  <div class="actions"><button class="primary" onclick="applyAdvanced()">Toepassen</button><button class="secondary" onclick="clearAdvanced()">Wissen</button></div>
+</div></div>
+<div class="modal hidden" id="automations"><div class="panel small">
+  <div class="top"><h2>Eigen automatiseringen</h2><button class="close" onclick="closeModal('automations')">×</button></div>
+  <p class="muted">Regels gelden alleen in jouw huidige testsessie. De eerste passende categorieregel geldt. Verwijder een archiefregel voordat je een passend bericht terugzet in de inbox.</p>
+  <div class="field"><label for="rule-field">Controleren op</label><select id="rule-field"><option value="subject">Onderwerp bevat</option><option value="sender">Afzender is exact</option></select></div>
+  <div class="field"><label for="rule-value">Zoekterm of afzender</label><input id="rule-value" maxlength="120" placeholder="Bijvoorbeeld factuur"></div>
+  <div class="field"><label for="rule-action">Actie</label><select id="rule-action" onchange="$('rule-category-field').classList.toggle('hidden',this.value==='archive')"><option value="category">Categorie toewijzen</option><option value="archive">Archiveren</option></select></div>
+  <div class="field" id="rule-category-field"><label for="rule-category">Categorie</label><select id="rule-category"></select></div>
+  <button class="primary" id="rule-add" onclick="addAutomation()">Regel toevoegen</button>
+  <div class="divider"></div><strong>Actieve regels</strong><div id="automation-list"></div>
+</div></div>
 <div class="toast hidden" id="toast"></div>
 
 <script>
@@ -545,6 +593,8 @@ let mails=[], contacts=[], offset=0, more=false, busy=false;
 let view='all', folder='inbox', current=null, details=null;
 let replyId=null, timer, token=0, trainingCount=0;
 let filterStatus='', bulkBusy=false, visibleIds=[];
+let automations=[], advanced={}, snoozeTimer=null, nextSnoozeAt=0;
+const favoriteWrites=new Map(), readWrites=new Map();
 const selected = new Set();
 
 const icons={
@@ -572,7 +622,8 @@ const icons={
   archive:'<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v13h16V8M9 12h6"/>',
   trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
   reply:'<path d="m9 3-7 7 7 7v-5q10 0 13 9V12q-2-5-13-5z"/>',
-  send:'<path d="m2 3 20 9-20 9 4-9zM6 12h16"/>'
+  send:'<path d="m2 3 20 9-20 9 4-9zM6 12h16"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
 };
 
 const cats={
@@ -675,7 +726,11 @@ async function load(append=false){
   $('more-bottom').textContent='Laden...';
 
   try{
+    await waitForMailWrites();
     const data=await rpc('loadMail',append?offset:0,folder);
+    automations=data.automations||[];
+    $('snooze-count').textContent=data.snoozedCount||0;
+    nextSnoozeAt=Number(data.nextSnoozeAt)||0;
 
     contacts=data.contacts||[];
     trainingCount=data.trainingCount||0;
@@ -695,6 +750,7 @@ async function load(append=false){
 
     render();
     renderContacts();
+    scheduleSnoozeRefresh();
 
   }catch(e){
     render();
@@ -751,13 +807,13 @@ function render(){
   const query=$('search').value.toLowerCase().trim();
 
   const filtered=mails.filter(mail=>{
-    const match=['all','spamfolder','sentfolder'].includes(view)||
+    const match=['all','spamfolder','sentfolder','snoozedfolder','archivefolder','trashfolder'].includes(view)||
       (view==='unread'?mail.unread:
        view==='starred'?mail.star:mail.cat===view);
 
     return match&&[
       mail.sender,mail.address,mail.subject
-    ].join(' ').toLowerCase().includes(query);
+    ].join(' ').toLowerCase().includes(query) && matchesAdvanced(mail);
   });
 
   const order=$('sort').value;
@@ -765,6 +821,8 @@ function render(){
   filtered.sort((a,b)=>
     order==='old'?a.time-b.time:
     order==='unread'?Number(b.unread)-Number(a.unread)||b.time-a.time:
+    order==='priority'?priorityScore(b)-priorityScore(a)||b.time-a.time:
+    order==='group'?a.address.localeCompare(b.address)||b.time-a.time:
     b.time-a.time
   );
 
@@ -781,7 +839,16 @@ function render(){
 
   const fragment=document.createDocumentFragment();
 
+  let lastGroup=null;
+  const groupCounts=order==='group'?filtered.reduce((counts,m)=>(counts[m.address]=(counts[m.address]||0)+1,counts),Object.create(null)):{};
   filtered.forEach(mail=>{
+    if(order==='group' && lastGroup!==mail.address){
+      lastGroup=mail.address;
+      const heading=document.createElement('div');heading.className='group-heading';
+      const name=document.createElement('span');name.textContent=mail.sender+' — '+mail.address;
+      const count=document.createElement('span');count.textContent=groupCounts[mail.address]+' berichten';
+      heading.append(name,count);fragment.appendChild(heading);
+    }
     const c=cats[mail.cat]||cats.other;
     const row=document.createElement('div');
     row.dataset.mailId=mail.id;
@@ -836,16 +903,7 @@ function render(){
     row.querySelector('.star').onclick=async e=>{
       e.stopPropagation();
 
-      if(mail.starBusy||bulkBusy)return;
-
-      mail.starBusy=true;
-      const previous=mail.star;
-      mail.star=!previous;
-      render();
-      try{
-        await rpc('mailAction',mail.id,previous?'unstar':'star');
-      }catch(e){mail.star=previous;render();error(e)}
-      finally{mail.starBusy=false}
+      toggleFavorite(mail);
     };
 
     fragment.appendChild(row);
@@ -860,7 +918,7 @@ async function setView(nextView){
 
   selected.clear();
 
-  const nextFolder=nextView==='spamfolder'?'spam':nextView==='sentfolder'?'sent':'inbox';
+  const nextFolder=({spamfolder:'spam',sentfolder:'sent',snoozedfolder:'snoozed',archivefolder:'archive',trashfolder:'trash'})[nextView]||'inbox';
 
   view=nextView;
 
@@ -868,7 +926,7 @@ async function setView(nextView){
     all:'Inbox',
     unread:'Ongelezen',
     starred:'Favorieten',
-    spamfolder:'Testspam',sentfolder:'Verzonden (test)'
+    spamfolder:'Testspam',sentfolder:'Verzonden (test)',snoozedfolder:'Uitgesteld',archivefolder:'Archief',trashfolder:'Prullenbak'
   }[view]||'Inbox');
 
   $('sidebar').classList.remove('open');
@@ -958,6 +1016,7 @@ async function bulkAction(action,providedIds=null){
   const success=[];
 
   try{
+    await waitForMailWrites();
     for(let i=0;i<ids.length;i+=100){
       const result=await rpc(
         'bulkMailAction',
@@ -1052,62 +1111,42 @@ $('smart-filter').addEventListener('keydown',e=>{
 // BERICHT OPENEN
 
 async function openMail(mail){
-  if(bulkBusy)return;
-
-  current=mail;
-  details=null;
-
+  if(bulkBusy||busy)return;
+  current=mail;details=null;
   const request=++token;
-
   $('subject').textContent=mail.subject;
   $('sender').textContent=mail.from+' - '+mail.date;
   $('read-badge').innerHTML=badge(mail.cat);
-  $('body').textContent='Bericht laden...';
   $('images').replaceChildren();
-
-  $('category-select').innerHTML=Object.entries(cats)
-    .map(([key,c])=>`<option value="${key}">${c[0]}</option>`)
-    .join('');
-
+  $('category-select').innerHTML=Object.entries(cats).map(([key,c])=>`<option value="${key}">${c[0]}</option>`).join('');
   $('category-select').value=mail.cat;
   $('remember').checked=false;
   $('sort-reason').textContent='Mail-ID: '+mail.id+' / Sortering: '+mail.reason;
-
+  $('sender-preference').value=mail.senderPreference||'normal';
+  $('sender-save').disabled=mail.folder==='sent';
+  $('snooze-action').classList.toggle('hidden',mail.folder!=='inbox'||mail.snoozeUntil>Date.now());
+  $('snooze-duration').classList.toggle('hidden',mail.folder!=='inbox'||mail.snoozeUntil>Date.now());
+  $('unsnooze-action').classList.toggle('hidden',!(mail.snoozeUntil>Date.now()&&mail.folder==='inbox'));
   document.querySelector('#read details').open=false;
+  $('body').textContent=typeof mail.body==='string'?(mail.body||'(Geen tekst in dit bericht)'):'Bericht laden...';
   openModal('read');
-
+  if(typeof mail.body==='string'){
+    details={body:mail.body,images:[],replyTo:mail.address,id:mail.id};
+    markReadLocally(mail);
+    return;
+  }
+  // Fallback bij oude implementatie: behoud de bekende getMail-aanvraag.
   try{
     const data=await rpc('getMail',mail.id);
-
     if(request!==token)return;
-
-    details=data;
-
-    $('body').textContent=data.body||'(Geen tekst in dit bericht)';
-
+    details=data;$('body').textContent=data.body||'(Geen tekst in dit bericht)';
+    mail.body=data.body||'';
     (data.images||[]).forEach(attachment=>{
       if(!/^data:image\/(png|jpeg|gif|webp);base64,/i.test(attachment.url))return;
-
-      const image=document.createElement('img');
-
-      image.src=attachment.url;
-      image.alt=attachment.name;
-      image.title=attachment.name;
-
-      $('images').appendChild(image);
+      const image=document.createElement('img');image.src=attachment.url;image.alt=attachment.name;image.title=attachment.name;$('images').appendChild(image);
     });
-
-    if(mail.unread){
-      // getMail markeert het bericht in dezelfde serveraanvraag als gelezen.
-      mail.unread=false;
-      render();
-    }
-  }catch(e){
-    if(request===token)
-      $('body').textContent='Bericht kon niet worden geladen.';
-
-    error(e);
-  }
+    mail.unread=false;render();
+  }catch(e){if(request===token)$('body').textContent='Bericht kon niet worden geladen.';error(e)}
 }
 
 // CATEGORIE AANPASSEN
@@ -1161,7 +1200,7 @@ async function reloadRules(){
 }
 
 async function reset(){
-  if(!confirm('Alle aangeleerde categorieën en regels wissen?'))return;
+  if(!confirm('Alle aangeleerde categorieën en handmatige sorteerregels wissen? Eigen automatiseringen blijven behouden.'))return;
 
   try{
     await rpc('resetAI');
@@ -1185,6 +1224,7 @@ async function action(actionName){
   bulkBusy=true;
 
   try{
+    await waitForMailWrites();
     await rpc('mailAction',mail.id,actionName);
 
     if(actionName==='unread')mail.unread=true;
@@ -1418,13 +1458,148 @@ async function addDemo(){
 }
 async function resetDemo(){
   if(busy||bulkBusy||!confirm('Je eigen testmailbox opnieuw vullen vanuit Testmails? De gedeelde filterregels blijven staan.'))return;
+  bulkBusy=true;updateSelection();
   try{
+    await waitForMailWrites();
     await rpc('resetDemo');
+    advanced={};$('advanced-button').classList.remove('blue');
     document.querySelectorAll('.modal:not(.hidden)').forEach(modal=>closeModal(modal.id));
     $('search').value='';$('smart-filter').value='';$('sort').value='new';
     view='all';folder='inbox';$('title').textContent='Inbox';
-    await load(false);toast('Beginstand uit Testmails hersteld.');
-  }catch(e){error(e)}
+  }catch(e){error(e);return;}
+  finally{bulkBusy=false;updateSelection();}
+  await load(false);toast('Beginstand uit Testmails hersteld.');
+}
+
+// SMART INBOX — alle extra functies gebruiken uitsluitend de bestaande demo.
+function priorityScore(mail){
+  if(mail.cat==='spam'||mail.senderPreference==='unwanted')return -100;
+  return (mail.senderPreference==='important'?100:0)+(mail.star?35:0)+(mail.cat==='security'?25:0)+(mail.unread?10:0);
+}
+function setFavoriteVisual(id,value){
+  const m=mails.find(x=>x.id===id);
+  if(m)m.star=value;
+  if(view==='starred'||$('sort').value==='priority'||advanced.star){render();return;}
+  const row=Array.from($('rows').querySelectorAll('[data-mail-id]')).find(el=>el.dataset.mailId===id);
+  if(row){const btn=row.querySelector('.star');if(btn){btn.classList.toggle('on',value);btn.textContent=value?'★':'☆';}}
+  $('stat-star').textContent=mails.filter(x=>x.star).length;
+}
+function toggleFavorite(mail){
+  if(busy||bulkBusy)return;
+  let entry=favoriteWrites.get(mail.id);
+  if(!entry){entry={confirmed:!!mail.star,desired:!!mail.star,promise:null};favoriteWrites.set(mail.id,entry);}
+  entry.desired=!entry.desired;
+  mail.star=entry.desired;
+  setFavoriteVisual(mail.id,entry.desired);
+  if(entry.promise)return;
+  entry.promise=(async()=>{
+    try{
+      while(entry.confirmed!==entry.desired){
+        const target=entry.desired;
+        await rpc('mailAction',mail.id,target?'star':'unstar');
+        entry.confirmed=target;
+      }
+    }catch(e){entry.desired=entry.confirmed;mail.star=entry.confirmed;setFavoriteVisual(mail.id,entry.confirmed);error(e);}
+    finally{favoriteWrites.delete(mail.id);}
+  })();
+}
+function markReadLocally(mail){
+  if(!mail.unread||readWrites.has(mail.id))return;
+  mail.unread=false;render();
+  const write=rpc('mailAction',mail.id,'read').catch(e=>{
+    const m=mails.find(x=>x.id===mail.id);if(m)m.unread=true;
+    error(e);render();
+  }).finally(()=>readWrites.delete(mail.id));
+  readWrites.set(mail.id,write);
+}
+async function waitForMailWrites(){
+  await Promise.all([...favoriteWrites.values()].map(e=>e.promise).filter(Boolean).concat([...readWrites.values()]));
+}
+function scheduleSnoozeRefresh(){
+  clearTimeout(snoozeTimer);
+  if(!nextSnoozeAt)return;
+  const next=nextSnoozeAt;
+  snoozeTimer=setTimeout(()=>{
+    if(busy||bulkBusy){scheduleSnoozeRefresh();return;}
+    nextSnoozeAt=0;load(false);
+  },Math.max(1000,next-Date.now()+100));
+}
+async function snoozeCurrent(minutes){
+  if(!current||busy||bulkBusy)return;
+  const mail=current;
+  if(minutes===undefined)minutes=Number($('snooze-duration').value);
+  bulkBusy=true;updateSelection();
+  try{
+    await waitForMailWrites();
+    await rpc('snoozeMail',mail.id,minutes);
+    closeModal('read');
+    toast(minutes?'Bericht uitgesteld voor '+minutes+' minuten.':'Bericht terug in de inbox.');
+  }catch(e){error(e);return;}
+  finally{bulkBusy=false;updateSelection();}
+  await load(false);
+}
+async function saveSenderPreference(){
+  if(!current||busy||bulkBusy)return;
+  const mail=current,value=$('sender-preference').value;
+  $('sender-save').disabled=true;bulkBusy=true;updateSelection();
+  try{await waitForMailWrites();await rpc('senderPreference',mail.id,value);closeModal('read');toast('Afzendervoorkeur opgeslagen.');}
+  catch(e){error(e);return;}
+  finally{bulkBusy=false;$('sender-save').disabled=false;updateSelection();}
+  await load(false);
+}
+function categoryOptions(all){return (all?'<option value="">Alle categorieën</option>':'')+Object.entries(cats).map(([k,c])=>`<option value="${k}">${c[0]}</option>`).join('');}
+function openAdvanced(){
+  $('filter-category').innerHTML=categoryOptions(true);
+  for(const key of ['sender','category','from','to','read','star','body'])$('filter-'+key).value=advanced[key]||'';
+  openModal('advanced');
+}
+function applyAdvanced(){
+  const next={};for(const key of ['sender','category','from','to','read','star','body'])next[key]=$('filter-'+key).value.trim();
+  if(next.from&&next.to&&next.from>next.to)return toast('Begindatum ligt na de einddatum.');
+  advanced=next;selected.clear();$('advanced-button').classList.toggle('blue',Object.values(advanced).some(Boolean));closeModal('advanced');render();
+}
+function clearAdvanced(){advanced={};selected.clear();$('advanced-button').classList.remove('blue');closeModal('advanced');render();}
+function matchesAdvanced(mail){
+  const a=advanced;
+  if(a.sender&&!(mail.sender+' '+mail.address).toLowerCase().includes(a.sender.toLowerCase()))return false;
+  if(a.category&&mail.cat!==a.category)return false;
+  if(a.from&&mail.time<new Date(a.from+'T00:00:00').getTime())return false;
+  if(a.to&&mail.time>=new Date(a.to+'T00:00:00').setDate(new Date(a.to+'T00:00:00').getDate()+1))return false;
+  if(a.read==='unread'&&!mail.unread||a.read==='read'&&mail.unread)return false;
+  if(a.star==='yes'&&!mail.star||a.star==='no'&&mail.star)return false;
+  if(a.body&&!String(mail.body||'').toLowerCase().includes(a.body.toLowerCase()))return false;
+  return true;
+}
+function openAutomations(){
+  closeModal('settings');$('rule-category').innerHTML=categoryOptions(false);$('rule-field').value='subject';$('rule-action').value='category';$('rule-category-field').classList.remove('hidden');$('rule-value').value='';renderAutomations();openModal('automations');
+}
+function renderAutomations(){
+  const host=$('automation-list');host.replaceChildren();
+  if(!automations.length){const p=document.createElement('p');p.className='muted';p.textContent='Nog geen eigen regels.';host.appendChild(p);return;}
+  automations.forEach(rule=>{
+    const row=document.createElement('div');row.className='rule-row';
+    const text=document.createElement('span');text.textContent=(rule.field==='sender'?'Afzender: ':'Onderwerp: ')+rule.value+' → '+(rule.action==='archive'?'Archief':cats[rule.category]?.[0]||rule.category);
+    const button=document.createElement('button');button.className='secondary danger';button.textContent='×';button.setAttribute('aria-label','Regel verwijderen');button.onclick=()=>removeAutomation(rule.id);row.append(text,button);host.appendChild(row);
+  });
+}
+async function addAutomation(){
+  if(busy||bulkBusy)return;
+  const rule={field:$('rule-field').value,value:$('rule-value').value.trim(),action:$('rule-action').value,category:$('rule-category').value};
+  if(!rule.value)return toast('Vul een zoekterm in.');
+  if(rule.action==='archive'&&!confirm('Passende berichten automatisch archiveren? Je kunt ze terugvinden onder Archief.'))return;
+  $('rule-add').disabled=true;bulkBusy=true;updateSelection();
+  try{await waitForMailWrites();automations=await rpc('addAutomation',rule);$('rule-value').value='';renderAutomations();toast('Automatisering opgeslagen.');}
+  catch(e){error(e);return;}
+  finally{$('rule-add').disabled=false;bulkBusy=false;updateSelection();}
+  await load(false);
+}
+async function removeAutomation(id){
+  if(busy||bulkBusy)return;
+  bulkBusy=true;updateSelection();
+  try{await waitForMailWrites();automations=await rpc('removeAutomation',id);renderAutomations();toast('Regel verwijderd.');}
+  catch(e){error(e);return;}
+  finally{bulkBusy=false;updateSelection();}
+  await load(false);
 }
 
 // START EASYMAIL
