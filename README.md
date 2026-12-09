@@ -1,25 +1,47 @@
-# AI Mail Sorter 📧🤖
+# EASYMAIL — Smart Inbox 📧
 
 ## Over het project
-Ons project is de AI Mail Sorter. Dit is een slimme applicatie die met behulp van kunstmatige intelligentie inkomende e-mails automatisch analyseert en categoriseert. Het systeem herkent het onderwerp en plaatst de mail direct in de juiste map (zoals Werk, school, Privé, Facturen, of Spam). Hierdoor houd je altijd een overzichtelijke inbox en bespaar je veel tijd.
+EASYMAIL sorteert e-mails automatisch op basis van afzender, onderwerp en inhoud. De huidige demo bevat 100 fictieve e-mails en 320 filterregels.
 
 ## Teamleden
-Hieronder staat het overzicht van ons projectteam, inclusief de verdeling van de rollen en de bijbehorende GitHub-accounts:
 
-| Naam | Rol | GitHub-gebruikersnaam |
-| :--- | :--- | :--- |
-| **Nolan-Jay** | Manager | Nolanjayw-lang |
-| **Jack** | Chef-product | Flagguessr |
-| **Nando** | Chef-kwaliteit | NandoH252 |
-| **Joppe** | Chef-marketing| Joppeusing |
-
-## Werkwijze & Planning
-Voor de verdeling van de taken maken wij gebruik van **GitHub Issues** en werken we met **Mijlpalen (Milestones)**. Elke rol heeft zijn eigen specifieke taken toegewezen gekregen in de repository.
-
-# [Eazymail]
+| Naam | Rol | GitHub |
+|---|---|---|
+| Nolan-Jay | Manager | Nolanjayw-lang |
+| Jack | Chef-product | Flagguessr |
+| Nando | Chef-kwaliteit | NandoH252 |
+| Joppe | Chef-marketing | Joppeusing |
 
 ## Klantwens
-[Liesbeth van Rijswijk wilt georganiseerd mailen kunnen zien en meerdere mails tegelijk sturen ]
+Liesbeth van Rijswijk wil overzichtelijk kunnen mailen en meerdere berichten tegelijkertijd kunnen beheren.
+
+## Functionaliteiten
+- Automatische en zelflerende mailfilter.
+- Favorieten, Snooze en Priority Inbox.
+- Geavanceerd zoeken en groeperen.
+- Eigen automatiseringen.
+- Fictief mailen en beantwoorden.
+- Kwaliteitsproeven en snelheidsmetingen.
+
+## Zo gebruik je het
+1. Open de demo.
+2. Meld je indien nodig aan met je schoolaccount.
+3. Bekijk, sorteer en beheer de fictieve mails.
+4. Gebruik Kwaliteitsproef om de sortering te testen.
+
+## Techniek en ontwerp
+De frontend gebruikt HTML, CSS en JavaScript. De backend gebruikt Google Apps Script en Google Sheets.
+
+Wij hebben gekozen voor gewogen filterregels in plaats van alleen vaste zoekwoorden, omdat deze beter rekening houden met de context.
+
+## Kwaliteit
+De sorteerder wordt getest met 127 testgevallen. De functie testSorter maakt testen zonder frontend mogelijk.
+
+## Verdienmodel
+Een freemium-model waarbij bedrijven bijvoorbeeld €4,99 per maand betalen voor uitgebreidere functies. De betalingsbereidheid moet nog worden onderzocht.
+
+## Privacy
+Alle mails zijn fictief. Er worden geen echte mails verstuurd en er worden geen logins geregistreerd.
 
 ## Hoofdissues
 - [D) Klantvraag en ontwerp](https://github.com/nolanjayw-lang/Clavis/issues/9)
@@ -27,11 +49,7 @@ Voor de verdeling van de taken maken wij gebruik van **GitHub Issues** en werken
 - [I) Verbetering en hertests](https://github.com/nolanjayw-lang/Clavis/issues/12)
 - [M) Uitleg en samenwerking](https://github.com/nolanjayw-lang/Clavis/issues/13)
 
-## Zo gebruik je het
-1. [Waar begin je?] Je logt in.
-2. [Wat doe je en wat zie je daarna?] 
-
 ## Code en demo
-- [Broncode](https://github.com/TEAM/REPO)
-- [Open de demo]([https://JULLIE-DEMO](https://script.google.com/a/macros/fiorettileerling.nl/s/AKfycbzPfOT-X_VJaXsCGGwpDgl4wqWAlHwprkj4s4lJcfZA8wfEveqlU0yCtmlBBJMmhxgeWg/exec))
-
+- [Broncode](https://github.com/nolanjayw-lang/Clavis)
+- Eerste versie (F): link toevoegen.
+- [Verbeterde versie (I)](https://script.google.com/a/macros/fiorettileerling.nl/s/AKfycbzPfOT-X_VJaXsCGGwpDgl4wqWAlHwprkj4s4lJcfZA8wfEveqlU0yCtmlBBJMmhxgeWg/exec)
