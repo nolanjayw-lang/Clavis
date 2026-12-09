@@ -563,7 +563,7 @@ const FIXTURES = [
 // Database: de bestaande EASYMAIL-spreadsheet uit de oorspronkelijke Code.gs.
 // Gebruik geen nieuwe spreadsheet en lees nooit het tabblad Logins.
 const SPREADSHEET_ID = '1urZEXWZs0LWGoXjvSxvc9nxzLAX0b-ImnXkxpAsCv_k';
-const DEMO = { version: 'test-4-100-mails', maxAge: 24 * 60 * 60 * 1000, maxSessions: 20, blockSize: 120, maxFixtures: 100, pageSize: 100, firstSessionRow: 22, firstMailboxRow: 802, maxExtra: 20 }; 
+const DEMO = { version: 'test-5-smart-inbox', maxAge: 24 * 60 * 60 * 1000, maxSessions: 20, blockSize: 120, maxFixtures: 100, pageSize: 100, firstSessionRow: 22, firstMailboxRow: 802, maxExtra: 20 }; 
 const HEADERS = {
   Filterregels: ['zoekwoord','label'],
   Testmails: ['ID','Afzender','Adres','Onderwerp','Bericht','Verwacht','Vooraf spam','Scenario'],
@@ -758,17 +758,107 @@ function startDemo(previousId) {
     return id;
   });
 }
-function classifyDemo_(mail,state) { return classify_(mail,state.training,state.rules,state.sheetRules); }
+// Persoonlijke demo-instellingen blijven in dezelfde JSON-cel als de bestaande regels.
+// Geen echte e-mail, accountgegevens of nieuwe Google-machtigingen.
+function preferences_(state) {
+  const p = state.rules.$preferences;
+  if (!p || typeof p !== 'object' || Array.isArray(p)) {
+    state.rules.$preferences = { snooze: {}, senders: {}, automations: [] };
+  }
+  const prefs = state.rules.$preferences;
+  if (!prefs.snooze || typeof prefs.snooze !== 'object') prefs.snooze = {};
+  if (!prefs.senders || typeof prefs.senders !== 'object') prefs.senders = {};
+  if (!Array.isArray(prefs.automations)) prefs.automations = [];
+  return prefs;
+}
+function matchingAutomation_(mail,prefs,action) {
+  return prefs.automations.find(rule => rule.action === action && (
+    rule.field === 'sender'
+      ? normalize_(mail.address) === normalize_(rule.value)
+      : normalize_(mail.subject).includes(normalize_(rule.value))
+  ));
+}
+function classifyDemo_(mail,state) {
+  const prefs = preferences_(state);
+  if (mail.spam) return result_('spam','Vooraf gemarkeerd als spam');
+  const manual = state.rules['t:'+mail.id] || state.rules['s:'+mail.address];
+  if (manual && CATEGORIES.includes(manual)) return result_(manual,'Handmatige voorkeur');
+  if (mail.folder !== 'sent' && prefs.senders[mail.address] === 'unwanted') {
+    return result_('spam','Afzender gemarkeerd als ongewenst');
+  }
+  const rule = mail.folder === 'sent' ? null : matchingAutomation_(mail,prefs,'category');
+  if (rule && CATEGORIES.includes(rule.category)) return result_(rule.category,'Eigen automatisering: '+rule.value);
+  return classify_(mail,state.training,state.rules,state.sheetRules || []);
+}
+function applyArchiveAutomations_(state, persist) {
+  const prefs = preferences_(state);
+  if (!prefs.automations.some(r=>r.action==='archive')) return 0;
+  const matching = allMails_(state).filter(mail=>mail.folder==='inbox' && !mail.spam && matchingAutomation_(mail,prefs,'archive'));
+  if (!matching.length) return 0;
+  matching.forEach(mail=> {state.changes[mail.id] = Object.assign({},state.changes[mail.id],{folder:'archive'});});
+  if (persist) {
+    const rows = matching.map(mail=>state.rowById.get(mail.id)).filter(Boolean);
+    if (rows.length) {
+      table_('Mailbox').getRangeList(rows.map(n=>'K'+n)).setValue('archive');
+      SpreadsheetApp.flush();
+    }
+  }
+  return matching.length;
+}
+function saveDemoPreference_(state, action, args) {
+  const p = preferences_(state);
+  if (action === 'snoozeMail') {
+    const mail = findMail_(state,String(args[0]));
+    const minutes = Number(args[1]);
+    if (mail.folder !== 'inbox' || ![0,15,60,180,360,720].includes(minutes)) throw new Error('Ongeldige snooze-optie.');
+    if (minutes === 0) delete p.snooze[mail.id];
+    else p.snooze[mail.id] = Date.now()+minutes*60000;
+    return {until:Number(p.snooze[mail.id])||0};
+  }
+  if (action === 'senderPreference') {
+    const mail = findMail_(state,String(args[0]));
+    const value = String(args[1]);
+    if (!['normal','important','unwanted'].includes(value) || mail.folder==='sent') throw new Error('Ongeldige afzendervoorkeur.');
+    if (value === 'normal') delete p.senders[mail.address];
+    else p.senders[mail.address]=value;
+    return true;
+  }
+  if (action === 'addAutomation') {
+    const input=args[0]||{};
+    const field=String(input.field), effect=String(input.action), category=String(input.category||'other');
+    const value=requiredText_(input.value,120,'Zoekterm');
+    if (!['sender','subject'].includes(field) || !['archive','category'].includes(effect) || !CATEGORIES.includes(category)) throw new Error('Ongeldige regel.');
+    if (field==='sender' && (!validate_(value) || value.includes(','))) throw new Error('Vul één afzenderadres in.');
+    if (p.automations.length>=15) throw new Error('Maximaal 15 automatiseringen.');
+    p.automations.push({id:Utilities.getUuid(),field,value:field==='sender'?value.toLowerCase():value,action:effect,category});
+    return p.automations;
+  }
+  if (action === 'removeAutomation') {
+    p.automations=p.automations.filter(rule=>rule.id!==String(args[0]));
+    return p.automations;
+  }
+  throw new Error('Onbekende instelling.');
+}
 function loadMail_(state,offset,folder) {
   offset=Math.max(0,Math.floor(Number(offset)||0));
-  if (!['inbox','spam','sent'].includes(folder)) throw new Error('Ongeldige map.');
-  const list=allMails_(state).filter(mail=>mail.folder===folder).sort((a,b)=>b.time-a.time);
+  if (!['inbox','spam','sent','snoozed','archive','trash'].includes(folder)) throw new Error('Ongeldige map.');
+  const prefs=preferences_(state), now=Date.now();
+  // Snooze is afgeleid uit een tijdstip, niet uit een tweede mailboxkopie.
+  const snoozed=mail=>mail.folder==='inbox' && Number(prefs.snooze[mail.id])>now;
+  const list=allMails_(state).filter(mail=>folder==='snoozed'?snoozed(mail):mail.folder===folder && (folder!=='inbox'||!snoozed(mail))).sort((a,b)=>b.time-a.time);
   const mails=list.slice(offset,offset+DEMO.pageSize).map(mail=>{
     const result=Object.assign({},mail,classifyDemo_(mail,state));
+    // Alleen fictieve berichten worden vooraf geladen. Nooit Gmail-data.
+    result.body=cleanBody_(mail.text,mail.from,mail.subject);
+    result.senderPreference=prefs.senders[mail.address]||'normal';
+    result.snoozeUntil=Number(prefs.snooze[mail.id])||0;
+    result.priority=result.cat==='spam'?0:(result.senderPreference==='important'?100:0)+(mail.star?35:0)+(result.cat==='security'?25:0)+(mail.unread?10:0);
     delete result.text; return result;
   });
+  const waiting=allMails_(state).filter(snoozed);
+  const nextWake=waiting.reduce((next,mail)=>Math.min(next,Number(prefs.snooze[mail.id])),Infinity);
   return {mails,more:list.length>offset+DEMO.pageSize,offset:offset+DEMO.pageSize,contacts:state.contacts,trainingCount:state.training.length,
-    filterStatus:state.sheetRules.length+' actieve Google Sheets-regels',filterCount:state.sheetRules.length,account:'Fictieve testmailbox'};
+    filterStatus:state.sheetRules.length+' actieve Google Sheets-regels',filterCount:state.sheetRules.length,account:'Fictieve testmailbox',automations:prefs.automations,snoozedCount:waiting.length,nextSnoozeAt:Number.isFinite(nextWake)?nextWake:0};
 }
 
 function getMail_(state, id) {
@@ -964,7 +1054,7 @@ function demoRpc(id, action, args) {
     if(['loadMail','addDemoMail'].includes(action)) state.sheetRules = rulesFromSheet_();
     let result;
     switch(action) {
-      case 'loadMail': return loadMail_(state,...args);
+      case 'loadMail': applyArchiveAutomations_(state,true); return loadMail_(state,...args);
       case 'getMail': {
         const result=getMail_(state,args[0]);
         const mail=findMail_(state,args[0]);
@@ -975,15 +1065,54 @@ function demoRpc(id, action, args) {
         return result;
       }
       case 'learn': result = learn_(state,...args); break;
-      case 'resetAI': state.rules = {}; state.training = []; result = true; break;
+      case 'resetAI': { const prefs=preferences_(state); state.rules = {$preferences:prefs}; state.training = []; result = true; break; }
       case 'resetDemo': state = freshState_(state.slot); result = true; break;
       case 'saveContacts': result = saveContacts_(state,...args); break;
       case 'sendMail': result = sendMail_(state,...args); break;
-      case 'addDemoMail': result = addDemoMail_(state,...args); break;
+      case 'addDemoMail': result = addDemoMail_(state,...args); applyArchiveAutomations_(state,false); break;
+      case 'snoozeMail':
+      case 'senderPreference':
+      case 'addAutomation':
+      case 'removeAutomation':
+        result=saveDemoPreference_(state,action,args);
+        if(action==='addAutomation') applyArchiveAutomations_(state,true);
+        break;
       default: throw new Error('Onbekende testactie.');
     }
-    if(['learn','resetAI','saveContacts'].includes(action)){saveSession_(id,state);SpreadsheetApp.flush();}
+    if(['learn','resetAI','saveContacts','snoozeMail','senderPreference','addAutomation','removeAutomation'].includes(action)){saveSession_(id,state);SpreadsheetApp.flush();}
     else saveState_(id,state);
     return result;
   });
+}
+
+// Tests voor de nieuwe functies. Geen wijziging van de gedeelde spreadsheet.
+function testSmartInbox() {
+  const make=(id,address,subject,body,cat='other')=>({id,sender:'Demo',address,from:'Demo <'+address+'>',subject,text:body,folder:'inbox',time:Date.now(),date:'Vandaag',unread:true,star:false,spam:false,gmailCategory:''});
+  const state={extra:[make('T01','docent@school.test','Huiswerk','Lees hoofdstuk 3.'),make('T02','team@bedrijf.test','Factuur','Factuur 123'),make('T03','demo@winkel.test','Nieuwe collectie','Bekijk de artikelen.')],changes:{},rules:{},training:[],contacts:[],sheetRules:[{keyword:'factuur',category:'business'},{keyword:'nieuwe collectie',category:'promotions'}]};
+  const tests=[];
+  const check=(name,ok)=>tests.push({name,passed:!!ok});
+  check('Berichtinhoud vooraf laden',loadMail_(state,0,'inbox').mails.find(m=>m.id==='T01').body==='Lees hoofdstuk 3.');
+  saveDemoPreference_(state,'snoozeMail',['T01',15]);
+  check('Snooze verbergt bericht in inbox',!loadMail_(state,0,'inbox').mails.some(m=>m.id==='T01'));
+  check('Snooze-map toont bericht',loadMail_(state,0,'snoozed').mails.some(m=>m.id==='T01'));
+  preferences_(state).snooze.T01=Date.now()-1;
+  check('Na afloop terug in inbox',loadMail_(state,0,'inbox').mails.some(m=>m.id==='T01')&&!loadMail_(state,0,'snoozed').mails.some(m=>m.id==='T01'));
+  saveDemoPreference_(state,'senderPreference',['T02','important']);
+  check('Belangrijke afzender',loadMail_(state,0,'inbox').mails.find(m=>m.id==='T02').priority>=100);
+  saveDemoPreference_(state,'senderPreference',['T03','unwanted']);
+  check('Ongewenste afzender',classifyDemo_(findMail_(state,'T03'),state).cat==='spam');
+  saveDemoPreference_(state,'senderPreference',['T03','normal']);
+  check('Afzender herstellen',classifyDemo_(findMail_(state,'T03'),state).cat==='promotions');
+  saveDemoPreference_(state,'addAutomation',[{field:'subject',value:'factuur',action:'category',category:'personal'}]);
+  check('Eigen categorieautomatisering',classifyDemo_(findMail_(state,'T02'),state).cat==='personal');
+  const rule=preferences_(state).automations[0];saveDemoPreference_(state,'removeAutomation',[rule.id]);
+  check('Eigen regel verwijderen',classifyDemo_(findMail_(state,'T02'),state).cat==='business');
+  saveDemoPreference_(state,'addAutomation',[{field:'subject',value:'factuur',action:'archive',category:'other'}]);
+  check('Automatisch archiveren',applyArchiveAutomations_(state,false)===1&&findMail_(state,'T02').folder==='archive');
+  check('Archief terugvinden',loadMail_(state,0,'archive').mails.some(m=>m.id==='T02'));
+  check('Geen effect op andere sessie',preferences_({rules:{}}).automations.length===0);
+  const report={version:DEMO.version,passed:tests.filter(t=>t.passed).length,total:tests.length,tests};
+  console.log(JSON.stringify(report,null,2));
+  if(report.passed!==report.total) throw new Error('Een of meer Smart Inbox-tests zijn mislukt.');
+  return report;
 }
