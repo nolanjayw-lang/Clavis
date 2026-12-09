@@ -432,7 +432,7 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
 
     <div class="field">
       <label>Aan</label>
-      <input id="to" placeholder="klant@voorbeeld.test">
+      <input id="to" placeholder="Fictief adres, elk geldig domein">
     </div>
 
     <details>
@@ -784,6 +784,7 @@ function render(){
   filtered.forEach(mail=>{
     const c=cats[mail.cat]||cats.other;
     const row=document.createElement('div');
+    row.dataset.mailId=mail.id;
 
     row.className='mail '+
       (mail.unread?'unread ':'')+
@@ -838,12 +839,12 @@ function render(){
       if(mail.starBusy||bulkBusy)return;
 
       mail.starBusy=true;
-
+      const previous=mail.star;
+      mail.star=!previous;
+      render();
       try{
-        await rpc('mailAction',mail.id,mail.star?'unstar':'star');
-        mail.star=!mail.star;
-        render();
-      }catch(e){error(e)}
+        await rpc('mailAction',mail.id,previous?'unstar':'star');
+      }catch(e){mail.star=previous;render();error(e)}
       finally{mail.starBusy=false}
     };
 
@@ -916,13 +917,23 @@ function selectVisible(checked){
     else selected.delete(id);
   });
 
-  render();
+  syncSelectionRows();
+}
+
+function syncSelectionRows(){
+  $('rows').querySelectorAll('[data-mail-id]').forEach(row=>{
+    const checked=selected.has(row.dataset.mailId);
+    row.classList.toggle('selected',checked);
+    const checkbox=row.querySelector('.mail-select');
+    if(checkbox)checkbox.checked=checked;
+  });
+  updateSelection();
 }
 
 function clearSelection(){
   if(bulkBusy)return;
   selected.clear();
-  render();
+  syncSelectionRows();
 }
 
 async function bulkAction(action,providedIds=null){
@@ -978,7 +989,7 @@ async function bulkAction(action,providedIds=null){
 
     const remaining=ids.length-success.length;
 
-    if(success.length&&['trash','archive'].includes(action)){
+    if(success.length&&more&&['trash','archive'].includes(action)){
       await load(false);
 
       // Mislukte selecties behouden wanneer ze nog geladen zijn.
@@ -1087,7 +1098,7 @@ async function openMail(mail){
     });
 
     if(mail.unread){
-      await rpc('mailAction',mail.id,'read');
+      // getMail markeert het bericht in dezelfde serveraanvraag als gelezen.
       mail.unread=false;
       render();
     }
@@ -1192,7 +1203,7 @@ async function action(actionName){
     updateSelection();
   }
 
-  if(actionName!=='unread')await load(false);
+  if(more&&actionName!=='unread')await load(false);
 }
 
 // E-MAIL VERSTUREN
