@@ -563,7 +563,7 @@ const FIXTURES = [
 // Database: de bestaande EASYMAIL-spreadsheet uit de oorspronkelijke Code.gs.
 // Gebruik geen nieuwe spreadsheet en lees nooit het tabblad Logins.
 const SPREADSHEET_ID = '1urZEXWZs0LWGoXjvSxvc9nxzLAX0b-ImnXkxpAsCv_k';
-const DEMO = { version: 'test-5-smart-inbox', maxAge: 24 * 60 * 60 * 1000, maxSessions: 20, blockSize: 120, maxFixtures: 100, pageSize: 100, firstSessionRow: 22, firstMailboxRow: 802, maxExtra: 20 }; 
+const DEMO = { version: 'test-6-evidence', maxAge: 24 * 60 * 60 * 1000, maxSessions: 20, blockSize: 120, maxFixtures: 100, pageSize: 100, firstSessionRow: 22, firstMailboxRow: 802, maxExtra: 20 }; 
 const HEADERS = {
   Filterregels: ['zoekwoord','label'],
   Testmails: ['ID','Afzender','Adres','Onderwerp','Bericht','Verwacht','Vooraf spam','Scenario'],
@@ -976,16 +976,651 @@ function fingerprint_(data) {
   for(let i=0;i<text.length;i++) hash=Math.imul(hash^text.charCodeAt(i),16777619);
   return (hash>>>0).toString(16).padStart(8,'0');
 }
-function testSorter() {
-  const fixtures=fixturesFromSheet_();
-  const rules=rulesFromSheet_();
+// SE2: beoordeling, eerlijke hertest en reproduceerbare vergelijking.
+// De productieclassificatie van versie 5 is ongewijzigd. De nieuwe testset
+// is apart gehouden; pas Filterregels NIET aan op de uitkomst van deze proef.
+const EVALUATION_HOLDOUT = [
+  [
+    "U01",
+    "Lesgroep",
+    "lesgroep@school.test",
+    "Inlevermoment dinsdag",
+    "Beste leerling, lever je verslag dinsdag vóór de les in. Neem ook je aantekeningen mee.",
+    "school",
+    false,
+    "Gewoon – planning van een les"
+  ],
+  [
+    "U02",
+    "Accountbeheer",
+    "account@portaal.test",
+    "Verification code for your account",
+    "This fictional message confirms a verification request. No real account is involved.",
+    "security",
+    false,
+    "Gewoon – toegangscontrole"
+  ],
+  [
+    "U03",
+    "Personeelszaken",
+    "hr@onderneming.test",
+    "Gesprek over je sollicitatie",
+    "Beste kandidaat, je bent uitgenodigd voor een gesprek over de openstaande functie.",
+    "business",
+    false,
+    "Gewoon – zakelijke correspondentie"
+  ],
+  [
+    "U04",
+    "Vriend",
+    "vriend@voorbeeld.test",
+    "Zaterdag bij ons thuis",
+    "Hoi, komen jullie zaterdag om vier uur bij ons eten? We hebben een gezellige middag gepland. Groetjes!",
+    "personal",
+    false,
+    "Gewoon – privéafspraak"
+  ],
+  [
+    "U05",
+    "Netwerkplatform",
+    "meldingen@netwerk.test",
+    "Follow request awaiting approval",
+    "A fictional profile has requested permission to follow you. You can review it in the activity feed.",
+    "socials",
+    false,
+    "Gewoon – sociale melding"
+  ],
+  [
+    "U06",
+    "Modewinkel",
+    "actie@mode.test",
+    "Winter sale begins Monday",
+    "Selected fictional clothing items are available at lower prices from Monday.",
+    "promotions",
+    false,
+    "Gewoon – winkelactie"
+  ],
+  [
+    "U07",
+    "Spelstudio",
+    "meldingen@spelwereld.test",
+    "Match ended: score 3-2",
+    "The simulated match has finished. The result is available in the game history.",
+    "gaming",
+    false,
+    "Gewoon – wedstrijduitslag"
+  ],
+  [
+    "U08",
+    "Onbekende dienst",
+    "melding@voorbeeld.test",
+    "Unclaimed inheritance notice",
+    "This unsolicited fictional message falsely claims that an inheritance is available. It contains no real contact details or link.",
+    "spam",
+    false,
+    "Gewoon – misleidende melding"
+  ],
+  [
+    "U09",
+    "Automatische dienst",
+    "noreply@systeem.test",
+    "Proces 3129: voltooid",
+    "De status is geregistreerd. Geen aanvullende informatie beschikbaar.",
+    "other",
+    false,
+    "Gewoon – neutrale melding"
+  ],
+  [
+    "U10",
+    "Docent mediawijsheid",
+    "les@school.test",
+    "Praktische opdracht: analyseer 'lottery winner'",
+    "Onderzoek hoe je een nepbericht kunt herkennen. De Engelse woorden zijn alleen onderdeel van de lesopdracht.",
+    "school",
+    false,
+    "Lastig – spamwoorden in onderwijscontext"
+  ],
+  [
+    "U11",
+    "Docent informatica",
+    "les@school.test",
+    "Beveiligingsmelding herkennen – lesopdracht",
+    "Beste leerling, schrijf op hoe je een voorbeeldmelding herkent. Er is niets veranderd aan je account.",
+    "school",
+    false,
+    "Lastig – beveiligingswoord in lesopdracht"
+  ],
+  [
+    "U12",
+    "Accountbeheer",
+    "veilig@portaal.test",
+    "Nieuwe betaling? Verdachte inlogpoging op je account",
+    "Er is een gesimuleerde inlogpoging geregistreerd. De betaling zelf is niet gewijzigd.",
+    "security",
+    false,
+    "Lastig – beveiliging tegenover betaling"
+  ],
+  [
+    "U13",
+    "Beveiligingsdienst",
+    "veilig@winkel.test",
+    "Factuurmelding: nieuw apparaat aangemeld",
+    "De fictieve waarschuwing gaat uitsluitend over een nieuwe aanmelding bij je winkelaccount, niet over een nieuwe rekening.",
+    "security",
+    false,
+    "Lastig – transactiecontext bij beveiliging"
+  ],
+  [
+    "U14",
+    "Leverancier",
+    "levering@bedrijf.test",
+    "Verzendbevestiging voor schoolboeken",
+    "De schoolboeken uit de bestelling zijn ingepakt. De bezorging vindt in deze fictieve situatie woensdag plaats.",
+    "business",
+    false,
+    "Lastig – schoolwoorden in een levering"
+  ],
+  [
+    "U15",
+    "Administratie",
+    "administratie@bedrijf.test",
+    "Korting verwerkt in factuur 761",
+    "Dit is de definitieve rekening. De eerder afgesproken korting is verwerkt. Het resterende fictieve bedrag is 40 euro.",
+    "business",
+    false,
+    "Lastig – kortingswoord in een factuur"
+  ],
+  [
+    "U16",
+    "Familie",
+    "familie@voorbeeld.test",
+    "Verjaardag na het tentamen",
+    "Hoi, na je tentamen vieren we je verjaardag met taart. Laat even weten of je zaterdag kunt komen. Groetjes!",
+    "personal",
+    false,
+    "Lastig – schoolterm in privébericht"
+  ],
+  [
+    "U17",
+    "Vriend",
+    "vriend@voorbeeld.test",
+    "Zullen we na je huiswerk samen eten?",
+    "Hoi, ik haal je om half zes op en dan gaan we bij mij thuis eten. Groetjes!",
+    "personal",
+    false,
+    "Lastig – persoonlijke afspraak met schoolwoord"
+  ],
+  [
+    "U18",
+    "Netwerkplatform",
+    "meldingen@netwerk.test",
+    "Noor heeft je genoemd in een bericht over schoolboeken",
+    "Je hebt een nieuwe vermelding op een fictief sociaal profiel. Dit bericht is geen bericht van school.",
+    "socials",
+    false,
+    "Lastig – sociale melding over school"
+  ],
+  [
+    "U19",
+    "Netwerkplatform",
+    "meldingen@netwerk.test",
+    "Friend request: profiel met de naam Schoolproject",
+    "A fictional profile wants to connect with you. The profile name is Schoolproject.",
+    "socials",
+    false,
+    "Lastig – sociale uitnodiging met schoolterm"
+  ],
+  [
+    "U20",
+    "Boekenwinkel",
+    "catalogus@winkel.test",
+    "Toetsweekpakket: twee boeken voor de prijs van één",
+    "Onze fictieve winkel heeft de prijs van een pakket oefenboeken tijdelijk verlaagd. Kies je pakket uit de catalogus.",
+    "promotions",
+    false,
+    "Lastig – commerciële bedoeling zonder gebruikelijk actiewoord"
+  ],
+  [
+    "U21",
+    "Webwinkel",
+    "catalogus@winkel.test",
+    "Nieuwsbrief: lesrooster en game update",
+    "In deze commerciële nieuwsbrief staan producten voor school en games. Bekijk onze fictieve tijdelijke acties.",
+    "promotions",
+    false,
+    "Lastig – reclame met meerdere onderwerpen"
+  ],
+  [
+    "U22",
+    "Chess wedstrijd (demo)",
+    "wedstrijd@demo.chess.com",
+    "Game tournament: aanbod van remise geaccepteerd",
+    "Je tegenstander heeft het aanbod om gelijk te spelen geaccepteerd. De fictieve wedstrijd is geëindigd in 1/2-1/2; er wordt niets verkocht.",
+    "gaming",
+    false,
+    "Lastig – gewone wedstrijdmail van domein met spamregel"
+  ],
+  [
+    "U23",
+    "Spelstudio",
+    "melding@spelwereld.test",
+    "Patch notes voor het schoolthema",
+    "De nieuwste spelversie bevat een virtuele schoolomgeving en nieuwe puzzels. Dit is een update van het spel, geen echte les.",
+    "gaming",
+    false,
+    "Lastig – spelupdate over een schoolthema"
+  ],
+  [
+    "U24",
+    "Onbekende dienst",
+    "prijzen@voorbeeld.test",
+    "Gratis cadeaubon: je bent geselecteerd",
+    "Deze fictieve ongevraagde melding doet een misleidende bewering over een gewonnen cadeaubon. Er is geen echte prijs of winkelactie.",
+    "spam",
+    false,
+    "Lastig – misleidende prijs zonder bekende spamzin"
+  ],
+  [
+    "U25",
+    "Onbekende dienst",
+    "prijzen@voorbeeld.test",
+    "Toetsweek: lottery winner – prijsclaim",
+    "Het ongevraagde fictieve bericht beweert dat een prijs is gewonnen. Het is geen echte prijsvraag of schoolmededeling.",
+    "spam",
+    false,
+    "Lastig – schoolwoord in een misleidende melding"
+  ],
+  [
+    "U26",
+    "Automatische dienst",
+    "noreply@systeem.test",
+    "Servicebericht Q-91 – geen verdere details",
+    "Object Q-91 is bijgewerkt. Verdere informatie is niet beschikbaar.",
+    "other",
+    false,
+    "Lastig – te weinig context voor een specifieke categorie"
+  ],
+  [
+    "U27",
+    "Automatische dienst",
+    "noreply@systeem.test",
+    "Bericht 481 – school of werk?",
+    "Deze neutrale automatische melding bevat geen informatie over een concrete opdracht, les of afspraak.",
+    "other",
+    false,
+    "Lastig – dubbelzinnig onderwerp zonder betekenisvolle inhoud"
+  ]
+];
+
+// Referentieontwerp A: eerste passende regel in de volgorde van de spreadsheet.
+// Dit is een vergelijkingsalternatief, geen claim over de historische eerste versie.
+function classifySimple_(mail,rules) {
+  if(mail.spam) return result_('spam','Vooraf gemarkeerd als spam');
+  const domain=mail.address.split('@').pop()||'';
+  for(const rule of rules){
+    const isDomain=/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(rule.keyword);
+    if(isDomain?domainMatches_(domain,rule.keyword):[mail.subject,mail.from,mail.text].some(part=>contains_(part,rule.keyword))){
+      return result_(rule.category,'Eerste passende regel: '+rule.keyword);
+    }
+  }
+  return result_('other','Geen passende regel');
+}
+
+// Historische sorteerlogica uit de aangeleverde versie test-3-bestaande-sheets.
+// Alleen functienamen gewijzigd om naast de huidige sorteerder te kunnen draaien.
+// Beide varianten krijgen dezelfde fictieve berichten en dezelfde actuele regels;
+// dit vergelijkt algoritmen, niet een oude productiedatabase of de volledige app.
+function classifyLegacySheet_(mail, rules) {
+  const scores = {};
+  const matches = {};
+  const domain = mail.address.split('@').pop() || '';
+
+  rules.forEach(rule => {
+    const keyword = rule.keyword;
+
+    const isDomain =
+      /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(keyword);
+
+    let score = 0;
+
+    if (isDomain) {
+      if (domainMatches_(domain, keyword))
+        score = 35;
+    } else {
+      if (contains_(mail.subject, keyword))
+        score += 12;
+
+      if (contains_(mail.from, keyword))
+        score += 8;
+
+      if (contains_(mail.text, keyword))
+        score += 2;
+    }
+
+    if (!score) return;
+
+    if (!scores[rule.category]) {
+      scores[rule.category] = [];
+      matches[rule.category] = [];
+    }
+
+    scores[rule.category].push(score);
+    matches[rule.category].push(keyword);
+  });
+
+  const ranked = Object.entries(scores)
+    .map(([category, values]) => [
+      category,
+      values.sort((a, b) => b - a)
+        .slice(0, 3)
+        .reduce((a, b) => a + b, 0)
+    ])
+    .sort((a, b) => b[1] - a[1]);
+
+  if (
+    ranked.length &&
+    ranked[0][1] >= 10 &&
+    (
+      ranked.length === 1 ||
+      ranked[0][1] - ranked[1][1] >= 4
+    )
+  ) {
+    const category = ranked[0][0];
+
+    return result_(
+      category,
+      'Filterregels: ' + matches[category].join(', ')
+    );
+  }
+
+  return null;
+}
+
+// AUTOMATISCHE CLASSIFICATIE
+
+function classifyLegacy_(mail, training, manualRules, sheetRules) {
+  if (mail.spam)
+    return result_('spam', 'Vooraf gemarkeerd als spam');
+
+  const manual = manualRules['t:' + mail.id] ||
+    manualRules['s:' + mail.address];
+
+  if (manual && CATEGORIES.includes(manual))
+    return result_(manual, 'Handmatige voorkeur');
+
+  const sender = normalize_(mail.from);
+  const subject = normalize_(mail.subject);
+  const text = normalize_(mail.text);
+  const domain = mail.address.split('@').pop() || '';
+
+  // Beveiligingsmeldingen hebben voorrang.
+
+  const security = /beveiligingsmelding|beveiligingswaarschuwing|inlogcode|verificatiecode|security alert|verification code|password reset|new sign-in|nieuwe login|nieuwe inlogpoging|two-factor|one-time password|suspicious activity|account recovery|wachtwoord opnieuw instellen/i;
+
+  if (security.test(subject))
+    return result_('security', 'Beveiligingsmelding');
+
+  // Gebruik de filterregels uit de oorspronkelijke spreadsheet.
+
+  const sheetResult = classifyLegacySheet_(mail, sheetRules);
+
+  if (sheetResult)
+    return sheetResult;
+
+  // Onderwijsplatforms.
+
+  if (
+    /magister|somtoday|itslearning|classroom\.google|fioretti|onderwijs|school|\.edu$/.test(domain) ||
+    /\(classroom\)|\(somtoday\)|\(magister\)/.test(sender) ||
+    /nieuwe mededeling|worden ingeleverd|inleveropdracht|huiswerk|strafwerk|toetsweek|lesrooster|roosterwijziging|new assignment/.test(subject)
+  ) {
+    return result_('school', 'Onderwijsplatform');
+  }
+
+  // Reclame en aanbiedingen.
+
+  if (
+    /korting|aanbieding|nieuwsbrief|discount|special offer|limited time|black friday|actieprijs|laatste kans|premium offer|shop now/.test(subject)
+  ) {
+    return result_('promotions', 'Commerciele aanbieding');
+  }
+
+  // Technische en zakelijke notificaties.
+
+  if (
+    /(^|\.)(github\.com|gitlab\.com|atlassian\.net|trello\.com|linear\.app)$/.test(domain) ||
+    /pull request|merge request|issue\s*#\d+|left a comment/.test(subject)
+  ) {
+    return result_('business', 'Projectmelding');
+  }
+
+  // Social media.
+
+  if (
+    /(^|\.)(instagram\.com|facebook\.com|facebookmail\.com|tiktok\.com|snapchat\.com|linkedin\.com|discord\.com|youtube\.com|pinterest\.com|reddit\.com)$/.test(domain)
+  ) {
+    return result_('socials', 'Socialmediaplatform');
+  }
+
+  // Gaming.
+
+  if (
+    /(^|\.)(chess\.com|lichess\.org|roblox\.com|steampowered\.com|epicgames\.com|riotgames\.com|playstation\.com|xbox\.com|supercell\.com|rockstargames\.com)$/.test(domain)
+  ) {
+    return result_('gaming', 'Gamingplatform');
+  }
+
+  // Vergelijk met eerdere handmatige correcties.
+
+  const terms = words_(subject + ' ' + text.slice(0, 1200));
+
+  let best = null;
+  let similarity = 0.30;
+
+  training.forEach(sample => {
+    if (
+      !CATEGORIES.includes(sample.category) ||
+      !Array.isArray(sample.words)
+    ) return;
+
+    const overlap = sample.words.filter(
+      word => terms.includes(word)
+    ).length;
+
+    const union = new Set([...terms, ...sample.words]).size;
+    const score = overlap / (union || 1);
+
+    if (overlap >= 3 && score > similarity) {
+      best = sample.category;
+      similarity = score;
+    }
+  });
+
+  if (best)
+    return result_(best, 'Vergelijkbaar met eerdere correcties');
+
+  // Aanvullende trefwoorden.
+
+  const keywords = {
+    school: [
+      'school','huiswerk','docent','leerling','cijfer',
+      'toets','classroom','rooster','lesmateriaal',
+      'studie','examen','assignment graded',
+      'schoolopdracht','mentorles'
+    ],
+
+    security: [
+      'beveiliging','verificatie','wachtwoord',
+      'inlogpoging','authenticatie','security',
+      'verification','password','login alert',
+      'account recovery','nieuw apparaat'
+    ],
+
+    business: [
+      'factuur','invoice','offerte','bestelling','betaling',
+      'vergadering','meeting','klant','contract','project',
+      'order confirmation','github','receipt','shipment',
+      'bezorging','afspraakbevestiging','werkzaamheden',
+      'sollicitatie','stageovereenkomst','salarisstrook'
+    ],
+
+    personal: [
+      'verjaardag','birthday','familie','vrienden',
+      'persoonlijk bericht','groetjes','hoe gaat het',
+      'beterschap','gefeliciteerd','lang niet gesproken'
+    ],
+
+    socials: [
+      'instagram','tiktok','snapchat','discord','linkedin',
+      'facebook','youtube','spotify','nieuwe volger',
+      'new follower','pinterest','social media',
+      'friend request','follow request'
+    ],
+
+    promotions: [
+      'korting','discount','nieuwsbrief','newsletter',
+      'aanbieding','sale','special offer','actieprijs',
+      'exclusive offer','promotie','limited offer',
+      'gratis verzending','shop now','black friday'
+    ],
+
+    gaming: [
+      'chess.com','lichess','roblox','minecraft',
+      'fortnite','game update','match ended',
+      'partij tegen','gaming','steam','playstation',
+      'battle pass','patch notes','game rewards'
+    ],
+
+    spam: [
+      'claim your winnings','lottery winner',
+      'onverwachte erfenis','unclaimed inheritance',
+      'nigeriaanse prins','guaranteed profits',
+      'get rich quick'
+    ]
+  };
+
+  const ranked = Object.entries(keywords).map(
+    ([category, list]) => [
+      category,
+      list.reduce((score, word) =>
+        score +
+        (contains_(subject, word) ? 7 : 0) +
+        (contains_(sender, word) ? 5 : 0) +
+        (contains_(text, word) ? 1 : 0), 0)
+    ]
+  ).sort((a, b) => b[1] - a[1]);
+
+  if (
+    ranked[0][1] >= 5 &&
+    ranked[0][1] - ranked[1][1] >= 2
+  ) {
+    return result_(
+      ranked[0][0],
+      'Onderwerp, afzender en inhoud'
+    );
+  }
+
+  // Gebruik eventueel een meegegeven broncategorie.
+
+  if (mail.gmailCategory === 'promotions')
+    return result_('promotions', 'Gmail-categorie');
+
+  if (mail.gmailCategory === 'social')
+    return result_('socials', 'Gmail-categorie');
+
+  if (mail.gmailCategory === 'forums')
+    return result_('other', 'Forummelding');
+
+  // Persoonlijke berichten.
+
+  if (
+    !/noreply|no-reply|notification|automated|mailer-daemon/.test(sender) &&
+    /^(hoi|hallo|hey|hi|beste|dear)\b/.test(text.trim())
+  ) {
+    return result_('personal', 'Waarschijnlijk persoonlijk bericht');
+  }
+
+  return result_('other', 'Onvoldoende zekerheid');
+}
+
+function evaluationAlgorithms_(){
+  return [
+    {id:'simple',label:'A: eerste trefwoord',run:(mail,rules)=>classifySimple_(mail,rules)},
+    {id:'legacy',label:'Versie 3: oude sorteerlogica',run:(mail,rules)=>classifyLegacy_(mail,[],{},rules)},
+    {id:'current',label:'B: huidige contextsortering (v6)',run:(mail,rules)=>classify_(mail,[],{},rules)}
+  ];
+}
+function accuracy_(passed,total){return total?Math.round(passed/total*1000)/10:0;}
+function scoreEvaluation_(tests){
+  const result={total:tests.length};
+  for(const key of ['simple','legacy','current']){
+    const passed=tests.filter(test=>test.results[key].cat===test.expected).length;
+    result[key]={passed,total:tests.length,percent:accuracy_(passed,tests.length)};
+  }
+  return result;
+}
+function evaluationSet_(fixtures,rules){
+  const algorithms=evaluationAlgorithms_();
   const mails=seedMails_(fixtures);
   const tests=fixtures.map(([id,sender,address,subject,text,expected,spam,scenario],i)=>{
-    const result=classify_(mails[i],[],{},rules);
-    return {id,scenario,address,subject,text,preMarkedSpam:spam,expected,actual:result.cat,reason:result.reason,passed:expected===result.cat};
+    const results={};
+    algorithms.forEach(algo=>{results[algo.id]=algo.run(mails[i],rules);});
+    const current=results.current;
+    const difficult=/lastig|botsende|versus|controle op|zonder vooraf|zelfde domein|schoolwoorden|onbekende inhoud|onvoldoende context|met kortingswoord|spamwoorden|vooraf gemarkeerd/i.test(scenario);
+    return {id,scenario,address,subject,text,preMarkedSpam:spam,expected,actual:current.cat,reason:current.reason,passed:expected===current.cat,difficulty:difficult?'lastig':'gewoon',results};
   });
-  const report={version:DEMO.version,testedAt:new Date().toISOString(),dataSource:'Google Sheets',fixtureFingerprint:fingerprint_(fixtures),ruleFingerprint:fingerprint_(rules),filterCount:rules.length,passed:tests.filter(t=>t.passed).length,total:tests.length,tests};
-  console.log(JSON.stringify(report,null,2));
+  const comparison=scoreEvaluation_(tests);
+  return {passed:comparison.current.passed,total:tests.length,percent:comparison.current.percent,comparison,
+    groups:{ordinary:scoreEvaluation_(tests.filter(t=>t.difficulty==='gewoon')),difficult:scoreEvaluation_(tests.filter(t=>t.difficulty==='lastig'))},tests};
+}
+function benchmarkEvaluation_(mails,rules){
+  const algorithms=evaluationAlgorithms_(), samples={simple:[],legacy:[],current:[]};
+  // Eén opwarmronde per variant. Daarna drie metingen op identieke invoer.
+  for(const algo of algorithms) for(const mail of mails) algo.run(mail,rules);
+  for(let round=0;round<3;round++){
+    for(let i=0;i<algorithms.length;i++){
+      const algo=algorithms[(i+round)%algorithms.length];
+      const start=Date.now();
+      for(const mail of mails) algo.run(mail,rules);
+      samples[algo.id].push(Date.now()-start);
+    }
+  }
+  const variants={};
+  for(const algo of algorithms){
+    const values=samples[algo.id];
+    variants[algo.id]={samplesMs:values,medianMs:[...values].sort((a,b)=>a-b)[1]};
+  }
+  return {method:'3 warme rondes na 1 opwarmronde, volgorde geroteerd; alleen sorteerberekening, geen Sheets-, netwerk- of rendertijd.',messageCount:mails.length,repetitions:3,variants};
+}
+
+// Backendproef zonder scherm: testSorter in de editor of ?test=1 op /exec.
+// Alleen Testmails en Filterregels lezen; geen sessie, Gmail, writes of Logins.
+function testSorter() {
+  const started=Date.now();
+  const fixtures=fixturesFromSheet_(), afterFixtures=Date.now();
+  const rules=rulesFromSheet_(), afterRules=Date.now();
+  if(!rules.length) throw new Error('Geen geldige filterregels gevonden. Controleer het tabblad Filterregels.');
+  const regression=evaluationSet_(fixtures,rules);
+  const independent=evaluationSet_(EVALUATION_HOLDOUT,rules);
+  const combined=fixtures.concat(EVALUATION_HOLDOUT);
+  const benchmark=benchmarkEvaluation_(seedMails_(combined),rules);
+  const report={version:DEMO.version,testedAt:new Date().toISOString(),dataSource:'Google Sheets + vaste nieuwe testset in Code.gs',
+    fixtureFingerprint:fingerprint_(fixtures),ruleFingerprint:fingerprint_(rules),holdoutFingerprint:fingerprint_(EVALUATION_HOLDOUT),filterCount:rules.length,
+    passed:regression.passed,total:regression.total,percent:regression.percent,tests:regression.tests,
+    comparison:regression.comparison,groups:regression.groups,independent,benchmark,
+    readDurationMs:{fixtures:afterFixtures-started,rules:afterRules-afterFixtures,total:afterRules-started},
+    elapsedMs:Date.now()-started,
+    limitations:'Nieuwe fictieve set, opgesteld na het vastzetten van v5; geen wijzigingen aan de sorteerlogica of regels op grond van de uitslag. Geen externe onafhankelijke steekproef. Snelheid van de oude volledige app is niet gemeten.'};
+  // Compact log voor het bewijs zonder scherm. Volledige uitkomsten via JSON.
+  console.log('EASYMAIL '+report.version+' | '+report.testedAt);
+  console.log('Filterregels: '+rules.length+' | Testset: '+report.fixtureFingerprint+' | Regels: '+report.ruleFingerprint+' | Nieuwe set: '+report.holdoutFingerprint);
+  console.log('Bekende testmails: '+report.passed+'/'+report.total+' ('+report.percent+'%)');
+  console.log('Nieuwe testmails: '+independent.passed+'/'+independent.total+' ('+independent.percent+'%)');
+  console.log('Vergelijking bekende set: '+JSON.stringify(regression.comparison));
+  console.log('Vergelijking nieuwe set: '+JSON.stringify(independent.comparison));
+  console.log('Nieuwe gewone / lastige tests: '+JSON.stringify(independent.groups));
+  console.log('Snelheidsmetingen: '+JSON.stringify(benchmark));
+  for(const t of [...report.tests,...independent.tests]) if(!t.passed) console.log('MISLUKT '+t.id+' | '+t.subject+' | verwacht '+t.expected+' | werkelijk '+t.actual+' | '+t.reason);
   return report;
 }
 
