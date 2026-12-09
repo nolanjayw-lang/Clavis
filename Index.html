@@ -167,6 +167,16 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
 .advanced-grid .field{margin:0;min-width:0}.advanced-grid input,.advanced-grid select{width:100%;min-width:0}
 .rule-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px;overflow-wrap:anywhere}.rule-row span{flex:1;min-width:0}
 @media(max-width:550px){.advanced-grid{grid-template-columns:1fr}}
+
+/* Alleen het kwaliteitsvenster: bestaande inboxstijl blijft behouden. */
+.quality-comparison{overflow-x:auto;margin:12px 0 16px}
+.quality-comparison table{border-collapse:collapse;width:100%;font-size:12px;line-height:1.55;text-align:left}
+.quality-comparison th,.quality-comparison td{padding:9px 7px;border-bottom:1px solid var(--line);vertical-align:top}
+.quality-comparison th{color:var(--muted);font-weight:600}
+.quality-group{margin:10px 0;border:1px solid var(--line);border-radius:9px;padding:11px}
+.quality-group summary{cursor:pointer;font-size:13px;font-weight:600;line-height:1.6}
+.quality-note{font-size:12px;line-height:1.65;color:var(--muted);margin:8px 0}
+
 </style>
 </head>
 
@@ -555,10 +565,11 @@ summary{cursor:pointer;color:var(--muted);font-size:12px}
 </div></div>
 <div class="modal hidden" id="quality"><div class="panel">
   <div class="top"><h2>Kwaliteitsproef</h2><button class="close" onclick="closeModal('quality')">×</button></div>
-  <p class="muted">De server leest Testmails en Filterregels uit Google Sheets en sorteert zonder handmatige correcties. Herstel de beginstand voor de handmatige hertest.</p>
+  <p class="muted">Dezelfde filterregels en berichten voor drie sorteeroplossingen. De 27 nieuwe testmails staan los van de 100 bekende mails. Er worden geen regels bijgesteld tijdens deze proef.</p>
   <p id="quality-summary" aria-live="polite"></p>
+  <div id="quality-comparison"></div>
   <div id="quality-results"></div>
-  <div class="actions"><button class="primary" onclick="runQuality()">Voer opnieuw uit</button><button class="secondary" onclick="downloadQuality()">Download resultaat (JSON)</button></div>
+  <div class="actions"><button class="primary" id="quality-run" onclick="runQuality()">Voer opnieuw uit</button><button class="secondary" onclick="downloadQuality()">Download resultaat (JSON)</button></div>
 </div></div>
 <div class="modal hidden" id="advanced"><div class="panel small">
   <div class="top"><h2>Geavanceerd zoeken</h2><button class="close" onclick="closeModal('advanced')">×</button></div>
@@ -708,10 +719,13 @@ function badge(category){
 
 // MAILS LADEN
 
+const browserTimings=[];
 async function load(append=false){
   if(busy||bulkBusy)return;
 
   busy=true;
+  const loadStarted=performance.now();
+  const loadType=!demoSession?'eerste paginalaad':append?'meer laden':'synchronisatie/map';
 
   if(!append){
     selected.clear();
@@ -727,7 +741,9 @@ async function load(append=false){
 
   try{
     await waitForMailWrites();
+    const rpcStarted=performance.now();
     const data=await rpc('loadMail',append?offset:0,folder);
+    const rpcFinished=performance.now();
     automations=data.automations||[];
     $('snooze-count').textContent=data.snoozedCount||0;
     nextSnoozeAt=Number(data.nextSnoozeAt)||0;
@@ -751,6 +767,10 @@ async function load(append=false){
     render();
     renderContacts();
     scheduleSnoozeRefresh();
+    const finished=performance.now();
+    browserTimings.push({at:new Date().toISOString(),type:loadType,folder,count:data.mails.length,
+      totalMs:Math.round(finished-loadStarted),rpcMs:Math.round(rpcFinished-rpcStarted),renderAndProcessingMs:Math.round(finished-rpcFinished)});
+    if(browserTimings.length>10) browserTimings.shift();
 
   }catch(e){
     render();
@@ -1418,29 +1438,74 @@ try{
     document.documentElement.dataset.theme=saved;
 }catch(e){}
 
-// TESTOMGEVING
+// TESTOMGEVING – SE2-bewijs
 let qualityReport=null;
+let qualityBusy=false;
+const qualityLabels={simple:'A: eerste trefwoord',legacy:'Oude versie 3',current:'B: contextsortering'};
+function qualityScore(score){return score.passed+'/'+score.total+' ('+score.percent+'%)'}
+function showQualityComparison(report){
+  const box=$('quality-comparison');
+  const groups=report.independent.groups;
+  const latest=report.browserTimings.at(-1);
+  const table=document.createElement('div');table.className='quality-comparison';
+  table.innerHTML='<table><thead><tr><th>Sorteeroplossing</th><th>Bekend</th><th>Nieuw</th><th>Gewoon (nieuw)</th><th>Lastig (nieuw)</th><th>Mediaan backend</th></tr></thead><tbody>'+['simple','legacy','current'].map(key=>{
+    const b=report.benchmark.variants[key];
+    return '<tr><td>'+esc(qualityLabels[key])+'</td><td>'+esc(qualityScore(report.comparison[key]))+'</td><td>'+esc(qualityScore(report.independent.comparison[key]))+'</td><td>'+esc(qualityScore(groups.ordinary[key]))+'</td><td>'+esc(qualityScore(groups.difficult[key]))+'</td><td>'+esc(b.medianMs)+' ms</td></tr>';
+  }).join('')+'</tbody></table>';
+  box.appendChild(table);
+  const note=document.createElement('p');note.className='quality-note';
+  note.textContent='Backend: '+report.benchmark.messageCount+' mails per ronde, 3 warme metingen. Alleen sorteertijd; geen netwerk. Sheets ophalen: '+report.readDurationMs.total+' ms. Totale kwaliteitsproef via browser: '+report.clientQualityMs+' ms.';
+  box.appendChild(note);
+  const timing=document.createElement('p');timing.className='quality-note';
+  timing.textContent=latest?'Laatste mailboxactie: '+latest.type+' ('+latest.folder+', '+latest.count+' mails), '+latest.totalMs+' ms totaal; '+latest.rpcMs+' ms RPC en '+latest.renderAndProcessingMs+' ms verwerken/renderen.': 'Nog geen succesvolle mailboxlaadmeting in dit browsertabblad.';
+  box.appendChild(timing);
+  if(report.browserTimings.length){
+    const browserDetails=document.createElement('details');browserDetails.className='quality-group';
+    const heading=document.createElement('summary');heading.textContent='Laatste '+report.browserTimings.length+' gemeten mailboxacties';browserDetails.appendChild(heading);
+    report.browserTimings.forEach(m=>{const p=document.createElement('p');p.className='quality-note';p.textContent=m.at+' · '+m.type+' · '+m.folder+' · '+m.count+' mails · '+m.totalMs+' ms (RPC '+m.rpcMs+' ms, verwerking '+m.renderAndProcessingMs+' ms)';browserDetails.appendChild(p)});box.appendChild(browserDetails);
+  }
+  const limit=document.createElement('p');limit.className='quality-note';limit.textContent=report.limitations;box.appendChild(limit);
+}
+function appendQualityGroup(title,tests,open){
+  const details=document.createElement('details');details.className='quality-group';details.open=open;
+  const heading=document.createElement('summary');const passed=tests.filter(t=>t.passed).length;
+  heading.textContent=title+' — '+passed+'/'+tests.length+' geslaagd';details.appendChild(heading);
+  tests.forEach(test=>{
+    const row=document.createElement('div');row.className='quality-row';
+    const category=key=>cats[key]?.[0]||key;
+    row.innerHTML='<strong>'+esc(test.id+' - '+test.subject)+'</strong><div class="quality-result">'+esc(test.scenario)+'<br>Afzender: '+esc(test.address)+'<br>Verwacht: '+esc(category(test.expected))+'<br>A: '+esc(category(test.results.simple.cat))+' · V3: '+esc(category(test.results.legacy.cat))+' · Huidig: '+esc(category(test.actual))+'<br>Reden huidig: '+esc(test.reason)+'</div><strong class="'+(test.passed?'green':'danger')+'">'+(test.passed?'Geslaagd':'Niet geslaagd')+'</strong>';
+    details.appendChild(row);
+  });
+  $('quality-results').appendChild(details);
+}
 async function runQuality(){
   openModal('quality');
+  if(qualityBusy)return;
+  qualityBusy=true;$('quality-run').disabled=true;
   qualityReport=null;
   $('quality-summary').textContent='Testen worden uitgevoerd...';
-  $('quality-results').replaceChildren();
+  $('quality-results').replaceChildren();$('quality-comparison').replaceChildren();
+  const started=performance.now();
   try{
-    const report=await rpc('testSorter');
+    // De proef leest alleen fictieve testdata en heeft geen mailboxsessie nodig.
+    const report=await callServer('testSorter');
+    report.clientQualityMs=Math.round(performance.now()-started);
+    report.browserTimings=browserTimings.map(m=>({...m}));
     qualityReport=report;
-    $('quality-summary').textContent=report.passed+' van '+report.total+' tests geslaagd. Versie: '+report.version+'. '+report.filterCount+' filterregels. Testset: '+report.fixtureFingerprint+'. Regels: '+report.ruleFingerprint+'.';
-    report.tests.forEach(test=>{
-      const row=document.createElement('div');
-      row.className='quality-row';
-      row.innerHTML='<strong>'+esc(test.id+' - '+test.subject)+'</strong><div class="quality-result">'+esc(test.scenario)+'<br>Afzender: '+esc(test.address)+'<br>Verwacht: '+esc(cats[test.expected]?.[0]||test.expected)+'<br>Werkelijk: '+esc(cats[test.actual]?.[0]||test.actual)+'<br>Reden: '+esc(test.reason)+'</div><strong class="'+(test.passed?'green':'danger')+'">'+(test.passed?'Geslaagd':'Niet geslaagd')+'</strong>';
-      $('quality-results').appendChild(row);
-    });
+    $('quality-summary').textContent='Bekende mails: '+report.passed+'/'+report.total+' ('+report.percent+'%). Nieuwe mails: '+qualityScore(report.independent.comparison.current)+'. Versie: '+report.version+'. '+report.filterCount+' filterregels. Testset: '+report.fixtureFingerprint+' · Regels: '+report.ruleFingerprint+' · Nieuwe set: '+report.holdoutFingerprint+'.';
+    showQualityComparison(report);
+    const failed=report.independent.tests.filter(t=>!t.passed);
+    if(failed.length)appendQualityGroup('Nieuwe fouten – verbeterpunten',failed,true);
+    appendQualityGroup('Nieuwe gewone testmails',report.independent.tests.filter(t=>t.difficulty==='gewoon'),false);
+    appendQualityGroup('Nieuwe lastige testmails',report.independent.tests.filter(t=>t.difficulty==='lastig'),false);
+    appendQualityGroup('Bekende testmails (regressie)',report.tests,false);
   }catch(e){$('quality-summary').textContent='Test mislukt: '+(e.message||e);error(e)}
+  finally{qualityBusy=false;$('quality-run').disabled=false;}
 }
 function downloadQuality(){
   if(!qualityReport)return toast('Voer eerst de proef uit.');
   const url=URL.createObjectURL(new Blob([JSON.stringify(qualityReport,null,2)],{type:'application/json'}));
-  const link=document.createElement('a');link.href=url;link.download='easymail-testresultaten.json';link.click();
+  const link=document.createElement('a');link.href=url;link.download='easymail-testresultaten-'+new Date().toISOString().slice(0,10)+'.json';link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function addDemo(){
