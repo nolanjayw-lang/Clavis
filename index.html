@@ -1,1722 +1,429 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="nl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="EASYMAIL organiseert automatisch je Gmail-inbox. Minder zoeken, meer overzicht.">
-<meta name="theme-color" content="#080a0f">
-<title>EASYMAIL — Your inbox, simplified.</title>
-
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="EASYMAIL — een overzichtelijke inbox. Probeer de interactieve demo met fictieve berichten."><meta name="theme-color" content="#0b0e14">
+<title>EASYMAIL — Een inbox met overzicht.</title>
 <style>
-*{box-sizing:border-box}
-:root{
-  --bg:#080a0f;
-  --surface:#10141c;
-  --border:#232b38;
-  --text:#f4f7fc;
-  --muted:#929caf;
-  --blue:#2585ff;
-  --green:#34d399
-}
-html{scroll-behavior:smooth;scroll-padding-top:100px}
-body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Inter,"Segoe UI",sans-serif;
-  -webkit-font-smoothing:antialiased
-}
-button,a{font:inherit}
-button{cursor:pointer}
-a{color:inherit;text-decoration:none}
-button:focus-visible,a:focus-visible{
-  outline:2px solid var(--blue);
-  outline-offset:5px
-}
-.container{width:min(1160px,92%);margin:auto}
-.muted{color:var(--muted)}
-.blue{color:var(--blue)}
-.eyebrow{
-  font-size:11px;
-  font-weight:700;
-  letter-spacing:2px;
-  text-transform:uppercase;
-  color:#65aaff
-}
-.icon{
-  width:22px;height:22px;
-  fill:none;stroke:currentColor;
-  stroke-width:1.6;
-  stroke-linecap:round;
-  stroke-linejoin:round
-}
-.primary,.secondary{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:10px;
-  padding:13px 22px;
-  border-radius:10px;
-  font-weight:600;
-  font-size:14px;
-  transition:.2s
-}
-.primary{
-  color:white;
-  background:#1979f2;
-  border:1px solid #4699ff;
-  box-shadow:0 6px 30px #1675ff25
-}
-.primary:hover{
-  background:#3995ff;
-  transform:translateY(-2px)
-}
-.secondary{
-  color:var(--text);
-  background:#ffffff05;
-  border:1px solid var(--border)
-}
-.secondary:hover{
-  background:#ffffff0d;
-  border-color:#46556e
-}
-
-/* NAVIGATIE */
-
-header{
-  position:sticky;
-  top:0;
-  z-index:50;
-  background:#080a0fe8;
-  backdrop-filter:blur(20px);
-  border-bottom:1px solid #ffffff0b
-}
-.nav{
-  height:76px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:25px
-}
-.logo{
-  display:flex;
-  align-items:center;
-  gap:9px
-}
-.logo svg{width:37px;height:37px}
-.brand{
-  font-size:20px;
-  font-weight:850;
-  letter-spacing:1.5px;
-  color:var(--blue)
-}
-.nav-links{
-  display:flex;
-  align-items:center;
-  gap:29px;
-  font-size:13px;
-  color:var(--muted)
-}
-.nav-links a:hover{color:white}
-.nav-actions{display:flex;align-items:center;gap:12px}
-.nav-actions .primary{padding:10px 17px}
-.menu-toggle{display:none}
-
-/* HERO */
-
-.hero{
-  text-align:center;
-  position:relative;
-  padding:100px 0 0;
-  overflow:hidden
-}
-.hero::before{
-  content:"";
-  position:absolute;
-  width:1000px;height:650px;
-  max-width:100%;
-  left:50%;top:-180px;
-  transform:translateX(-50%);
-  background:radial-gradient(ellipse,#1675ff20,transparent 65%);
-  pointer-events:none
-}
-.hero-content{position:relative;z-index:1}
-.version{
-  display:inline-flex;
-  align-items:center;
-  gap:8px;
-  padding:7px 12px;
-  border:1px solid #2585ff35;
-  background:#2585ff0b;
-  border-radius:50px;
-  font-size:11px;
-  color:#77b2ff
-}
-.status-dot{
-  width:7px;height:7px;
-  border-radius:50%;
-  background:var(--green);
-  box-shadow:0 0 10px #34d39955
-}
-h1{
-  max-width:850px;
-  margin:28px auto 20px;
-  font-size:clamp(44px,6.6vw,82px);
-  line-height:1.08;
-  letter-spacing:-4px;
-  font-weight:750
-}
-.gradient{
-  background:linear-gradient(100deg,#a4d5ff,#2585ff);
-  -webkit-background-clip:text;
-  background-clip:text;
-  color:transparent
-}
-.hero-description{
-  max-width:620px;
-  margin:0 auto;
-  color:var(--muted);
-  font-size:18px;
-  line-height:1.8
-}
-.hero-buttons{
-  display:flex;
-  justify-content:center;
-  flex-wrap:wrap;
-  gap:12px;
-  margin-top:32px
-}
-.hero-note{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  flex-wrap:wrap;
-  gap:16px;
-  margin:22px 0 48px;
-  color:var(--muted);
-  font-size:12px
-}
-.hero-note span::before{
-  content:"✓";
-  color:var(--green);
-  margin-right:6px
-}
-
-/* INTERACTIEVE APP PREVIEW */
-
-.preview{
-  position:relative;
-  text-align:left;
-  border:1px solid #33425a;
-  border-radius:16px;
-  background:#080b11;
-  box-shadow:0 0 100px #1979ff14,0 30px 80px #0005;
-  overflow:hidden
-}
-.window-bar{
-  height:39px;
-  display:flex;
-  align-items:center;
-  gap:7px;
-  padding:0 14px;
-  border-bottom:1px solid var(--border);
-  background:#111620
-}
-.window-dot{width:9px;height:9px;border-radius:50%}
-.window-title{
-  margin:auto;
-  font-size:11px;
-  color:var(--muted)
-}
-.preview-app{
-  display:grid;
-  grid-template-columns:215px minmax(0,1fr);
-  min-height:430px
-}
-.preview-sidebar{
-  padding:20px 14px;
-  border-right:1px solid var(--border);
-  background:#0c1017
-}
-.preview-logo{
-  font-size:17px;
-  color:var(--blue);
-  letter-spacing:1.5px;
-  font-weight:800;
-  margin:5px 9px 23px
-}
-.preview-nav{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  padding:12px 10px;
-  font-size:12px;
-  color:var(--muted);
-  border-radius:8px;
-  margin:3px 0
-}
-.preview-nav.active{
-  background:#2585ff15;
-  color:#6bafff
-}
-.preview-nav span:last-child{margin-left:auto}
-.preview-stats{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:6px;
-  margin:22px 0
-}
-.preview-stat{
-  border:1px solid var(--border);
-  border-radius:9px;
-  padding:10px 3px;
-  text-align:center;
-  font-size:9px;
-  color:var(--muted)
-}
-.preview-stat strong{
-  display:block;
-  color:#69aaff;
-  font-size:18px;
-  margin-bottom:5px
-}
-.preview-heading{
-  margin-top:22px;
-  padding:15px 8px;
-  border-top:1px solid var(--border);
-  font-size:10px;
-  color:var(--muted);
-  letter-spacing:1px
-}
-.preview-main{min-width:0}
-.preview-header{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:15px;
-  padding:13px 18px;
-  border-bottom:1px solid var(--border)
-}
-.preview-search{
-  color:var(--muted);
-  background:#111620;
-  border:1px solid var(--border);
-  border-radius:8px;
-  padding:9px 13px;
-  width:55%;
-  font-size:11px
-}
-.preview-compose{
-  background:#1979f2;
-  padding:9px 13px;
-  border-radius:7px;
-  font-size:11px;
-  color:white
-}
-.preview-tabs{
-  display:flex;
-  align-items:center;
-  gap:5px;
-  overflow:auto;
-  padding:0 14px;
-  border-bottom:1px solid var(--border)
-}
-.preview-tab{
-  border:0;
-  background:none;
-  color:var(--muted);
-  padding:14px 10px;
-  white-space:nowrap;
-  font-size:11px;
-  border-bottom:2px solid transparent
-}
-.preview-tab.active{
-  color:#65aaff;
-  border-bottom-color:var(--blue)
-}
-.preview-row{
-  width:100%;
-  display:grid;
-  grid-template-columns:15px 29px 115px 83px minmax(0,1fr) 44px;
-  gap:10px;
-  align-items:center;
-  text-align:left;
-  color:var(--text);
-  padding:13px 15px;
-  background:#0b1524;
-  border:0;
-  border-left:3px solid transparent;
-  border-bottom:1px solid var(--border);
-  font-size:11px
-}
-.preview-row:hover{background:#15243a}
-.preview-row.unread{border-left-color:var(--blue)}
-.checkbox-demo{
-  height:12px;width:12px;
-  border:1px solid #566175;
-  border-radius:3px
-}
-.avatar{
-  height:28px;width:28px;
-  display:grid;
-  place-items:center;
-  border-radius:50%;
-  font-weight:700
-}
-.preview-subject,.preview-sender{
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap
-}
-.preview-sender{font-weight:600}
-.preview-badge{
-  font-size:9px;
-  border-radius:20px;
-  padding:4px 8px;
-  width:max-content
-}
-.preview-date{color:#7a9ac5;font-size:10px}
-.preview-footer{
-  padding:13px;
-  color:var(--muted);
-  font-size:10px;
-  text-align:center
-}
-
-/* FEATURES */
-
-section{padding:95px 0}
-.section-heading{
-  text-align:center;
-  max-width:700px;
-  margin:0 auto 42px
-}
-h2{
-  margin:13px 0 17px;
-  font-size:clamp(30px,4vw,47px);
-  letter-spacing:-1.7px;
-  line-height:1.2
-}
-.section-heading p{
-  color:var(--muted);
-  line-height:1.8;
-  font-size:15px
-}
-.features{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:15px
-}
-.feature{
-  padding:27px;
-  background:linear-gradient(145deg,#111722,#0b0e15);
-  border:1px solid var(--border);
-  border-radius:15px;
-  transition:.25s
-}
-.feature:hover{
-  border-color:#2585ff60;
-  transform:translateY(-4px)
-}
-.feature-icon{
-  width:43px;height:43px;
-  display:grid;place-items:center;
-  background:#2585ff12;
-  border:1px solid #2585ff25;
-  border-radius:11px;
-  color:#69aaff
-}
-.feature h3{
-  font-size:17px;
-  margin:22px 0 10px
-}
-.feature p{
-  font-size:13px;
-  line-height:1.8;
-  color:var(--muted);
-  margin:0
-}
-
-/* HOE HET WERKT */
-
-.steps-section{
-  background:#0c1016;
-  border-top:1px solid var(--border);
-  border-bottom:1px solid var(--border)
-}
-.steps{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:32px
-}
-.step{position:relative}
-.step-number{
-  font-size:13px;
-  color:#75b5ff;
-  background:#2585ff15;
-  border:1px solid #2585ff35;
-  display:grid;
-  place-items:center;
-  width:38px;height:38px;
-  border-radius:11px
-}
-.step h3{margin:20px 0 12px;font-size:18px}
-.step p{color:var(--muted);font-size:14px;line-height:1.8}
-
-/* CATEGORIEËN */
-
-.category-layout{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  align-items:center;
-  gap:65px
-}
-.category-layout p{
-  color:var(--muted);
-  line-height:1.8
-}
-.category-panel{
-  border:1px solid var(--border);
-  border-radius:17px;
-  background:var(--surface);
-  padding:23px
-}
-.category-item{
-  display:flex;
-  align-items:center;
-  gap:13px;
-  padding:14px 2px;
-  border-bottom:1px solid var(--border)
-}
-.category-item:last-child{border:0}
-.category-icon{
-  width:34px;height:34px;
-  border-radius:9px;
-  display:grid;
-  place-items:center
-}
-.category-info{flex:1}
-.category-info strong{font-size:13px}
-.category-info div{
-  font-size:11px;
-  color:var(--muted);
-  margin-top:4px
-}
-.category-check{color:var(--green)}
-
-/* PRIVACY */
-
-.privacy{
-  background:linear-gradient(120deg,#0e1726,#10141c);
-  border:1px solid #2a3c55;
-  border-radius:22px;
-  padding:45px;
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:50px;
-  align-items:center
-}
-.privacy p{
-  font-size:14px;
-  line-height:1.8;
-  color:var(--muted)
-}
-.privacy-item{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:15px 0;
-  border-bottom:1px solid var(--border);
-  font-size:13px
-}
-.privacy-item:last-child{border:0}
-.privacy-item .icon{color:var(--green)}
-
-/* FAQ */
-
-.faq{max-width:780px;margin:auto}
-details{
-  border-bottom:1px solid var(--border);
-  padding:19px 0
-}
-summary{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  cursor:pointer;
-  font-weight:550;
-  font-size:15px;
-  list-style:none
-}
-summary::-webkit-details-marker{display:none}
-summary::after{
-  content:"+";
-  color:var(--muted);
-  font-size:21px
-}
-details[open] summary::after{content:"−"}
-details p{
-  line-height:1.8;
-  color:var(--muted);
-  font-size:14px;
-  margin:15px 0 2px
-}
-
-/* DOWNLOAD */
-
-.download-section{
-  text-align:center;
-  position:relative;
-  overflow:hidden;
-  border-top:1px solid var(--border);
-  background:radial-gradient(ellipse at bottom,#2585ff18,transparent 70%)
-}
-.download-section h2{font-size:clamp(34px,5vw,58px)}
-.download-section p{
-  font-size:15px;
-  color:var(--muted);
-  margin-bottom:28px
-}
-.download-options{
-  display:flex;
-  justify-content:center;
-  gap:12px;
-  flex-wrap:wrap
-}
-
-/* FOOTER */
-
-footer{
-  border-top:1px solid var(--border);
-  background:#07090d;
-  padding:40px 0 23px
-}
-.footer-main{
-  display:flex;
-  justify-content:space-between;
-  gap:30px;
-  padding-bottom:30px
-}
-.footer-about{
-  max-width:300px;
-  font-size:13px;
-  color:var(--muted);
-  line-height:1.8
-}
-.footer-links{
-  display:flex;
-  gap:65px
-}
-.footer-column{
-  display:flex;
-  flex-direction:column;
-  gap:13px;
-  font-size:12px;
-  color:var(--muted)
-}
-.footer-column strong{color:var(--text);font-size:13px}
-.footer-column a:hover{color:var(--blue)}
-.copyright{
-  border-top:1px solid var(--border);
-  padding-top:20px;
-  font-size:11px;
-  color:var(--muted);
-  display:flex;
-  justify-content:space-between;
-  gap:15px
-}
-
-/* VENSTERS */
-
-dialog{
-  width:480px;
-  max-width:92vw;
-  background:var(--surface);
-  color:var(--text);
-  border:1px solid #33425a;
-  border-radius:20px;
-  padding:28px;
-  box-shadow:0 30px 100px #0008
-}
-dialog::backdrop{
-  background:#000b;
-  backdrop-filter:blur(8px)
-}
-.dialog-top{
-  display:flex;
-  align-items:center;
-  justify-content:space-between
-}
-.dialog-top h3{margin:0;font-size:21px}
-.close{
-  background:none;
-  border:0;
-  color:var(--muted);
-  font-size:25px
-}
-dialog p,dialog li{
-  color:var(--muted);
-  font-size:13px;
-  line-height:1.8
-}
-.platform{
-  display:flex;
-  gap:8px;
-  margin:20px 0
-}
-.platform button{
-  flex:1;
-  background:#ffffff05;
-  color:var(--muted);
-  border:1px solid var(--border);
-  border-radius:8px;
-  padding:11px
-}
-.platform button.active{
-  color:#69aaff;
-  border-color:var(--blue);
-  background:#2585ff12
-}
-.full{width:100%}
-.reveal{
-  opacity:0;
-  transform:translateY(17px);
-  transition:opacity .6s,transform .6s
-}
-.reveal.visible{opacity:1;transform:none}
-
-/* RESPONSIVE */
-
-@media(max-width:850px){
-  .nav-links{display:none}
-  .hero{padding-top:65px}
-  h1{letter-spacing:-2px}
-  .features{grid-template-columns:repeat(2,1fr)}
-  .preview-app{grid-template-columns:150px minmax(0,1fr)}
-  .preview-row{
-    grid-template-columns:12px 24px 80px minmax(0,1fr);
-    gap:7px
-  }
-  .preview-row .preview-date,.preview-row .preview-badge{display:none}
-  .category-layout,.privacy{grid-template-columns:1fr;gap:25px}
-  .steps{gap:20px}
-}
-@media(max-width:550px){
-  .nav{height:65px}
-  .brand{font-size:17px}
-  .nav-actions .secondary{display:none}
-  .nav-actions .primary{font-size:11px;padding:10px}
-  h1{font-size:43px}
-  .hero-description{font-size:15px}
-  .hero-note{gap:9px;font-size:10px}
-  .preview-app{grid-template-columns:1fr}
-  .preview-sidebar{display:none}
-  .preview-search{display:none}
-  .preview-row{
-    grid-template-columns:12px 25px 85px minmax(0,1fr);
-    padding:12px 8px
-  }
-  .features,.steps{grid-template-columns:1fr}
-  section{padding:65px 0}
-  .feature{padding:22px}
-  .privacy{padding:25px}
-  .footer-main{flex-direction:column}
-  .footer-links{gap:35px}
-  .copyright{flex-direction:column}
-  dialog{padding:22px}
-}
-@media(prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  *{transition:none!important}
-  .reveal{opacity:1;transform:none}
-}
+:root{color-scheme:dark;--bg:#0b0e14;--panel:#10151e;--line:#232b38;--text:#f2f5fa;--muted:#9ba6b7;--blue:#77b5ff;--accent:#2785ff}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:80px}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}button,input,textarea,select{font:inherit}button,a{touch-action:manipulation}button{cursor:pointer}a{color:inherit;text-decoration:none}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:3px}.wrap{width:min(1120px,calc(100% - 48px));margin:auto}header{border-bottom:1px solid #ffffff0b;background:#0b0e14e8;position:sticky;top:0;z-index:10;backdrop-filter:blur(16px)}nav{height:66px;display:flex;align-items:center;justify-content:space-between;gap:18px}.logo{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800;letter-spacing:1px}.logo svg{width:30px;height:30px}.navlinks{display:flex;align-items:center;gap:24px;color:var(--muted);font-size:13px}.navlinks a:hover{color:white}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 17px;border-radius:8px;font-weight:600;white-space:nowrap;line-height:1.4;border:1px solid var(--line);background:#151b25;color:var(--text);transition:background .18s,border .18s,transform .18s}.btn:hover{background:#202b3c;border-color:#43556e;transform:translateY(-1px)}.primary{background:#e8effa;color:#101723;border-color:#e8effa}.primary:hover{background:white;border-color:white}.small{padding:7px 11px;font-size:12px}.hero{text-align:center;padding:80px 0 42px;position:relative;background:radial-gradient(ellipse at 50% 0%,#18304b77,transparent 65%)}.eyebrow{display:inline-flex;align-items:center;gap:8px;color:#a6bad3;font-size:12px;letter-spacing:.03em}.dot{width:7px;height:7px;background:#67d3a1;border-radius:50%;display:inline-block}h1{font-size:clamp(43px,6.6vw,78px);line-height:1.06;font-weight:650;letter-spacing:-.055em;margin:19px auto 16px;max-width:900px}h1 span{color:var(--blue)}.intro{max-width:530px;margin:0 auto;color:var(--muted);font-size:17px;line-height:1.65}.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:24px}.note{font-size:12px;color:var(--muted);margin:14px 0 0}.demo-section{padding:0 0 54px}.demo{border:1px solid #314055;background:#0e131b;border-radius:14px;overflow:hidden;box-shadow:0 25px 85px #0006}.demo-top{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:12px 18px;font-size:12px;color:var(--muted)}.demo-top strong{color:var(--text)}.demo-grid{display:grid;grid-template-columns:205px minmax(0,1fr);min-height:410px}.sidebar{padding:18px 12px;border-right:1px solid var(--line);background:#0d1118}.side-title{font-size:10px;letter-spacing:.12em;color:var(--muted);padding:0 10px 10px}.filter{width:100%;border:0;background:transparent;color:var(--muted);text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 10px;border-radius:7px;font-size:12px}.filter:hover,.filter.active{background:#1b2c43;color:#b1d5ff}.filter .count{font-variant-numeric:tabular-nums;color:#8296b2}.main{min-width:0}.toolbar{display:flex;align-items:center;gap:9px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}.toolbar h2{font-size:15px;margin:0 auto 0 0;font-weight:650}.search{min-width:100px;flex:1;max-width:245px;background:#0a0e15;border:1px solid var(--line);border-radius:7px;padding:8px 10px;color:var(--text);font-size:12px}.mobile-filter{display:none}.rows{min-height:292px}.row{display:grid;grid-template-columns:30px 34px minmax(95px,125px) minmax(90px,1fr) 100px;align-items:center;gap:9px;padding:11px 16px;border-bottom:1px solid #202936}.row:hover{background:#151e2b}.row.unread{background:#111c2c}.row.unread:hover{background:#17263a}.star{border:0;background:none;color:#78879c;font-size:21px;padding:1px;line-height:1.3}.star.on{color:#ffd27a}.avatar{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#213249;color:#a8ceff;font-size:12px;font-weight:700}.sender,.subject{min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.sender{font-size:12px;font-weight:600}.subject{color:#d5deeb;background:none;border:0;text-align:left;padding:4px 0;font-size:12px;min-width:0;width:100%}.subject:hover{text-decoration:underline}.pill{font-size:10px;display:inline-flex;align-items:center;gap:5px;width:max-content;max-width:100%;padding:3px 8px;border:1px solid currentColor;border-radius:6px;white-space:nowrap}.pill::before{content:'';width:5px;height:5px;background:currentColor;border-radius:50%}.empty{color:var(--muted);padding:65px 18px;text-align:center}.demo-bottom{padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:11px;border-top:1px solid var(--line)}.reset{border:0;background:none;color:var(--blue);font-size:12px;padding:4px}.sorter{display:grid;grid-template-columns:1fr 1.15fr;gap:28px;align-items:start;padding:22px;border-top:1px solid var(--line);background:#101721}.sorter h3{margin:0 0 5px;font-size:18px;letter-spacing:-.02em}.sorter p{margin:0;color:var(--muted);font-size:13px}.result{margin-top:16px;min-height:50px;color:#c5d5e9;font-size:12px}.result p{margin-top:5px}.form{display:grid;grid-template-columns:1fr 1fr;gap:8px}.form label{display:block;color:var(--muted);font-size:11px}.form input,.form textarea{display:block;width:100%;margin-top:4px;background:#0b1018;border:1px solid #293547;border-radius:7px;color:var(--text);padding:8px 10px;font-size:12px}.form textarea{resize:vertical;min-height:58px}.wide{grid-column:1/-1}.form-footer{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}.form-footer .btn{font-size:12px}.features{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:28px 0 48px;border-top:1px solid var(--line)}.features h3{font-size:15px;margin:8px 0 5px}.features p{color:var(--muted);font-size:13px;margin:0;max-width:280px}.feature-icon{color:var(--blue);font-size:20px;line-height:1.1}.download{display:flex;justify-content:space-between;align-items:center;gap:30px;padding:32px 0;border-top:1px solid var(--line)}.download h2{font-size:27px;letter-spacing:-.035em;margin:0 0 6px}.download p{margin:0;color:var(--muted);font-size:13px}.download-actions{display:flex;flex-wrap:wrap;gap:10px}footer{border-top:1px solid var(--line);padding:23px 0;color:var(--muted);font-size:12px}.footer-inner{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}footer a:hover{color:var(--text)}dialog{width:min(530px,calc(100% - 32px));border:1px solid #34445a;border-radius:13px;background:#121b28;color:var(--text);padding:24px;box-shadow:0 22px 60px #0009}dialog::backdrop{background:#0009;backdrop-filter:blur(4px)}dialog h3{font-size:21px;line-height:1.3;margin:10px 0}dialog p{white-space:pre-wrap;overflow-wrap:anywhere;color:#c4cddb}.dialog-head{display:flex;align-items:center;justify-content:space-between}.close{background:none;border:0;color:var(--muted);font-size:24px;line-height:1}.detail-from{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.dialog-buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:800px){.wrap{width:calc(100% - 32px)}.navlinks{gap:14px}.hero{padding:60px 0 32px}.demo-grid{grid-template-columns:160px minmax(0,1fr)}.row{grid-template-columns:26px minmax(70px,100px) minmax(0,1fr) 84px;padding:10px;gap:6px}.row .avatar{display:none}.sorter{grid-template-columns:1fr;gap:15px}.download{align-items:flex-start;flex-direction:column}.features{gap:16px}}@media(max-width:570px){nav{height:60px}.navlinks{display:none}.logo{font-size:14px}.hero{padding:48px 0 28px}.intro{font-size:15px}.demo-grid{grid-template-columns:1fr;min-height:0}.sidebar{display:none}.mobile-filter{display:block;width:100%;background:#0b1018;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px}.toolbar{padding:10px}.search{max-width:none;flex:1}.toolbar h2{display:none}.row{grid-template-columns:24px 70px minmax(0,1fr) 73px;font-size:11px}.sender,.subject{font-size:11px}.pill{font-size:9px;padding:2px 5px}.sorter{padding:16px}.form{grid-template-columns:1fr}.wide{grid-column:1}.features{grid-template-columns:1fr;gap:18px;padding:24px 0 32px}.features p{max-width:none}.demo-top{padding:10px}.demo-top span:last-child{font-size:10px}.hero .actions .btn{font-size:13px}.demo-bottom{font-size:10px}.download h2{font-size:24px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style>
 </head>
-
 <body>
-
-<!-- NAVIGATIE -->
-
-<header>
-  <div class="container nav">
-
-    <a href="#" class="logo">
-      <span data-logo></span>
-      <span class="brand">EASYMAIL</span>
-    </a>
-
-    <nav class="nav-links">
-      <a href="#functies">Functies</a>
-      <a href="#werking">Hoe het werkt</a>
-      <a href="#privacy">Privacy</a>
-      <a href="#faq">FAQ</a>
-    </nav>
-
-    <div class="nav-actions">
-      <button class="secondary" onclick="openApp()">Inloggen</button>
-      <button class="primary" onclick="showDownload()">
-        <span data-icon="download"></span> Download
-      </button>
-    </div>
-
-  </div>
-</header>
-
-<!-- HERO -->
-
-<div class="hero">
-  <div class="container hero-content">
-
-    <div class="version">
-      <span class="status-dot"></span>
-      EASYMAIL — Smart Inbox
-    </div>
-
-    <h1>
-      Jouw inbox.<br>
-      <span class="gradient">Eindelijk overzichtelijk.</span>
-    </h1>
-
-    <p class="hero-description">
-      Organiseer je e-mails automatisch, vind belangrijke berichten
-      sneller en beheer je volledige inbox vanuit één overzichtelijke omgeving.
-    </p>
-
-    <div class="hero-buttons">
-      <button class="primary" onclick="showDownload()">
-        <span data-icon="download"></span>
-        Download EASYMAIL
-      </button>
-
-      <button class="secondary" onclick="openApp()">
-        Open web-app
-        <span data-icon="arrow"></span>
-      </button>
-    </div>
-
-    <div class="hero-note">
-      <span>Gratis te gebruiken</span>
-      <span>Werkt met Gmail</span>
-      <span>Geen installatie vereist</span>
-    </div>
-
-    <!-- INTERACTIEVE DEMO -->
-
-    <div class="preview">
-
-      <div class="window-bar">
-        <span class="window-dot" style="background:#fb7185"></span>
-        <span class="window-dot" style="background:#fbbf24"></span>
-        <span class="window-dot" style="background:#34d399"></span>
-        <span class="window-title">EASYMAIL — Interactieve demo</span>
-      </div>
-
-      <div class="preview-app">
-
-        <aside class="preview-sidebar">
-
-          <div class="preview-logo">✈ EASYMAIL</div>
-
-          <div class="preview-nav active">
-            ▤ Inbox <span>8</span>
-          </div>
-
-          <div class="preview-nav">
-            ↻ Synchroniseren
-          </div>
-
-          <div class="preview-nav">
-            ☆ Favorieten <span>0</span>
-          </div>
-
-          <div class="preview-stats">
-            <div class="preview-stat"><strong>5</strong>Ongelezen</div>
-            <div class="preview-stat"><strong style="color:#fbbf24">0</strong>Favoriet</div>
-            <div class="preview-stat"><strong>8</strong>Geladen</div>
-          </div>
-
-          <div class="preview-heading">OPGESLAGEN CONTACTEN</div>
-          <div class="preview-nav">＋ Contact toevoegen</div>
-
-          <div class="preview-heading">SMART SORTER</div>
-          <div class="preview-nav">
-            <span class="status-dot"></span> Sortering actief
-          </div>
-
-        </aside>
-
-        <div class="preview-main">
-
-          <div class="preview-header">
-            <strong>Inbox</strong>
-            <div class="preview-search">⌕ Zoek op afzender of onderwerp...</div>
-            <span class="preview-compose">＋ Opstellen</span>
-          </div>
-
-          <div class="preview-tabs" id="demo-tabs"></div>
-          <div id="demo-mails"></div>
-
-          <div class="preview-footer">
-            Voorbeeldgegevens · Klik op een categorie of bericht
-          </div>
-
-        </div>
-
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- FUNCTIES -->
-
-<section id="functies">
-  <div class="container">
-
-    <div class="section-heading reveal">
-      <div class="eyebrow">Een slimmere manier van mailen</div>
-      <h2>Alles wat je inbox nodig heeft.</h2>
-      <p>
-        Geen onnodige afleiding. Gewoon de functies
-        waarmee je jouw e-mails sneller kunt organiseren.
-      </p>
-    </div>
-
-    <div class="features" id="feature-grid"></div>
-
-  </div>
-</section>
-
-<!-- HOE HET WERKT -->
-
-<section class="steps-section" id="werking">
-  <div class="container">
-
-    <div class="section-heading reveal">
-      <div class="eyebrow">Binnen enkele stappen aan de slag</div>
-      <h2>Van chaos naar overzicht.</h2>
-    </div>
-
-    <div class="steps">
-
-      <div class="step reveal">
-        <div class="step-number">01</div>
-        <h3>Verbind je Gmail-account</h3>
-        <p>
-          Open EASYMAIL en geef via Google toestemming
-          om je eigen inbox te lezen en te beheren.
-          Je wachtwoord blijft bij Google.
-        </p>
-      </div>
-
-      <div class="step reveal">
-        <div class="step-number">02</div>
-        <h3>Automatische sortering</h3>
-        <p>
-          Smart Sorter analyseert afzenders, onderwerpen
-          en berichtinhoud met behulp van slimme filterregels.
-        </p>
-      </div>
-
-      <div class="step reveal">
-        <div class="step-number">03</div>
-        <h3>Beheer je inbox</h3>
-        <p>
-          Bekijk categorieën, selecteer meerdere berichten,
-          archiveer e-mails en pas verkeerde categorieën aan.
-        </p>
-      </div>
-
-    </div>
-  </div>
-</section>
-
-<!-- CATEGORIEËN -->
-
-<section>
-  <div class="container category-layout">
-
-    <div class="reveal">
-      <div class="eyebrow">Smart Classification</div>
-
-      <h2>
-        Elk bericht.<br>
-        De juiste categorie.
-      </h2>
-
-      <p>
-        EASYMAIL combineert Google Sheets-filterregels,
-        Gmail-categorieën, afzenderherkenning en eerdere
-        handmatige correcties.
-      </p>
-
-      <p>
-        Belangrijke schoolmails, beveiligingsmeldingen en
-        zakelijke berichten zijn hierdoor makkelijker
-        terug te vinden.
-      </p>
-
-      <button class="primary" onclick="openApp()">
-        Probeer Smart Sorter
-        <span data-icon="arrow"></span>
-      </button>
-    </div>
-
-    <div class="category-panel reveal" id="category-panel"></div>
-
-  </div>
-</section>
-
-<!-- PRIVACY -->
-
-<section id="privacy">
-  <div class="container">
-
-    <div class="privacy reveal">
-
-      <div>
-        <div class="eyebrow">Privacy en transparantie</div>
-        <h2>Jouw e-mails blijven persoonlijk.</h2>
-
-        <p>
-          EASYMAIL werkt met Google Apps Script.
-          Google beheert je aanmelding en de machtigingen
-          die nodig zijn om je Gmail-inbox te gebruiken.
-        </p>
-
-        <p>
-          Het project gebruikt geen externe AI-API
-          voor het analyseren van e-mails.
-        </p>
-      </div>
-
-      <div>
-
-        <div class="privacy-item">
-          <span data-icon="shield"></span>
-          Geen Google-wachtwoorden opgeslagen
-        </div>
-
-        <div class="privacy-item">
-          <span data-icon="check"></span>
-          Geen externe AI-diensten
-        </div>
-
-        <div class="privacy-item">
-          <span data-icon="user"></span>
-          Persoonlijke Gmail-omgeving
-        </div>
-
-        <div class="privacy-item">
-          <span data-icon="settings"></span>
-          Google-toegang kan worden ingetrokken
-        </div>
-
-        <p style="font-size:11px">
-          Loginregistratie kan je e-mailadres,
-          eerste en laatste gebruiksmoment en aantal
-          gebruikssessies opslaan in Google Sheets.
-          Dit schoolproject is mogelijk nog niet
-          geverifieerd door Google.
-        </p>
-
-        <a class="secondary"
-          href="https://myaccount.google.com/connections"
-          target="_blank" rel="noopener noreferrer">
-          Google-toegang beheren
-        </a>
-
-      </div>
-
-    </div>
-
-  </div>
-</section>
-
-<!-- FAQ -->
-
-<section id="faq">
-  <div class="container">
-
-    <div class="section-heading reveal">
-      <div class="eyebrow">Veelgestelde vragen</div>
-      <h2>Heb je nog vragen?</h2>
-    </div>
-
-    <div class="faq">
-
-      <details>
-        <summary>Is EASYMAIL gratis?</summary>
-        <p>
-          Ja. EASYMAIL is een gratis schoolproject
-          zonder betaald abonnement of verplichte AI-API.
-        </p>
-      </details>
-
-      <details>
-        <summary>Hoe installeer ik EASYMAIL?</summary>
-        <p>
-          EASYMAIL werkt rechtstreeks in je browser.
-          Via Chrome of Edge kun je, wanneer je browser
-          dit ondersteunt, een snelkoppeling of web-app
-          op je bureaublad installeren.
-        </p>
-      </details>
-
-      <details>
-        <summary>Welke e-mailproviders worden ondersteund?</summary>
-        <p>
-          EASYMAIL ondersteunt momenteel Gmail en
-          toegestane Google Workspace-accounts.
-          Outlook en andere providers worden nog
-          niet ondersteund.
-        </p>
-      </details>
-
-      <details>
-        <summary>Hoe worden mijn e-mails gesorteerd?</summary>
-        <p>
-          EASYMAIL gebruikt zoekwoorden uit Google Sheets,
-          afzenderdomeinen, Gmail-categorieën en eerdere
-          correcties. De sorteerder kan fouten maken,
-          maar je kunt categorieën zelf aanpassen.
-        </p>
-      </details>
-
-      <details>
-        <summary>Hoeveel e-mails kan ik bekijken?</summary>
-        <p>
-          De applicatie laadt eerst de 100 recentste
-          inboxgesprekken. Via Meer laden kun je telkens
-          100 extra gesprekken ophalen, zolang deze
-          beschikbaar zijn.
-        </p>
-      </details>
-
-      <details>
-        <summary>Waarom vraagt Google om toestemming?</summary>
-        <p>
-          EASYMAIL heeft toegang nodig om je inbox te lezen,
-          berichten te versturen, te archiveren en te beheren.
-          Google bepaalt welke toestemmingen vereist zijn.
-          Schoolbeheerders kunnen toegang beperken.
-        </p>
-      </details>
-
-      <details>
-        <summary>Worden mijn e-mails automatisch verwijderd?</summary>
-        <p>
-          Nee. De automatische sortering deelt berichten
-          in categorieën in. Verwijderen en archiveren
-          gebeurt alleen wanneer je daar zelf voor kiest.
-        </p>
-      </details>
-
-      <details>
-        <summary>Kan ik meerdere berichten tegelijk beheren?</summary>
-        <p>
-          Ja. Selecteer meerdere e-mailgesprekken en
-          markeer ze als gelezen, ongelezen, archiveer ze
-          of verplaats ze naar de prullenbak.
-        </p>
-      </details>
-
-    </div>
-  </div>
-</section>
-
-<!-- DOWNLOAD CTA -->
-
-<section class="download-section" id="download">
-  <div class="container reveal">
-
-    <div class="eyebrow">Begin vandaag</div>
-
-    <h2>
-      Minder zoeken.<br>
-      <span class="gradient">Meer overzicht.</span>
-    </h2>
-
-    <p>
-      Ontdek een overzichtelijkere manier om
-      je dagelijkse e-mails te beheren.
-    </p>
-
-    <div class="download-options">
-
-      <button class="primary" onclick="showDownload()">
-        <span data-icon="download"></span>
-        Download EASYMAIL
-      </button>
-
-      <button class="secondary" onclick="openApp()">
-        Open in browser
-        <span data-icon="arrow"></span>
-      </button>
-
-    </div>
-
-  </div>
-</section>
-
-<!-- FOOTER -->
-
-<footer>
-  <div class="container">
-
-    <div class="footer-main">
-
-      <div>
-        <a class="logo" href="#">
-          <span data-logo></span>
-          <span class="brand">EASYMAIL</span>
-        </a>
-
-        <p class="footer-about">
-          Een slimme en overzichtelijke inbox,
-          gemaakt om het beheren van e-mails
-          eenvoudiger te maken.
-        </p>
-      </div>
-
-      <div class="footer-links">
-
-        <div class="footer-column">
-          <strong>Product</strong>
-          <a href="#functies">Functies</a>
-          <a href="#werking">Hoe het werkt</a>
-          <a href="#download">Download</a>
-          <a href="#" onclick="openApp();return false">Web-app</a>
-        </div>
-
-        <div class="footer-column">
-          <strong>Informatie</strong>
-          <a href="#privacy">Privacy</a>
-          <a href="#faq">FAQ</a>
-          <a href="https://myaccount.google.com/connections"
-             target="_blank" rel="noopener noreferrer">
-             Google-machtigingen
-          </a>
-        </div>
-
-      </div>
-
-    </div>
-
-    <div class="copyright">
-      <span>© <span id="year"></span> EASYMAIL. Smart Inbox.</span>
-      <span>Ontwikkeld als schoolproject.</span>
-    </div>
-
-  </div>
-</footer>
-
-<!-- DOWNLOAD MENU -->
-
-<dialog id="download-dialog">
-
-  <div class="dialog-top">
-    <h3>Download EASYMAIL</h3>
-    <button class="close" onclick="closeDialog('download-dialog')">×</button>
-  </div>
-
-  <p>
-    Gebruik EASYMAIL rechtstreeks in je browser
-    of voeg de web-app toe aan je apparaat.
-  </p>
-
-  <div class="platform">
-    <button class="active" data-platform="windows" onclick="selectPlatform('windows')">
-      Windows
-    </button>
-    <button data-platform="mac" onclick="selectPlatform('mac')">
-      macOS
-    </button>
-    <button data-platform="mobile" onclick="selectPlatform('mobile')">
-      Mobiel
-    </button>
-  </div>
-
-  <div id="install-instructions"></div>
-
-  <button class="primary full" onclick="openApp()">
-    <span data-icon="arrow"></span>
-    Open EASYMAIL
-  </button>
-
-  <p style="text-align:center;font-size:11px">
-    EASYMAIL is een web-app, geen zelfstandig
-    .exe- of .dmg-installatiebestand.
-  </p>
-
-</dialog>
-
-<!-- DEMO BERICHT -->
-
-<dialog id="demo-dialog">
-
-  <div class="dialog-top">
-    <h3 id="demo-subject"></h3>
-    <button class="close" onclick="closeDialog('demo-dialog')">×</button>
-  </div>
-
-  <p id="demo-sender"></p>
-  <p id="demo-body" style="white-space:pre-wrap"></p>
-
-  <button class="primary full" onclick="openApp()">
-    Open je eigen inbox
-  </button>
-
-</dialog>
-
+<header><nav class="wrap"><a class="logo" href="#" aria-label="EASYMAIL home"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M7 67 Q18 99 59 78" stroke="#2585ff" stroke-width="5" stroke-dasharray="7 8" stroke-linecap="round"/><path d="M14 43 L92 9 L66 87 L43 62 Z" fill="#2585ff"/><path d="M14 43 L92 9 L43 62 Z" fill="#72c9ff"/><path d="M43 62 L92 9 L51 71 L39 83 Z" fill="#0756c5"/></svg>EASYMAIL</a><div class="navlinks"><a href="#demo">Demo</a><a href="#download">Download</a><a href="https://github.com/nolanjayw-lang/Clavis" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div><a class="btn primary small" href="https://script.google.com/a/macros/fiorettileerling.nl/s/AKfycbzPfOT-X_VJaXsCGGwpDgl4wqWAlHwprkj4s4lJcfZA8wfEveqlU0yCtmlBBJMmhxgeWg/exec">Open web-app ↗</a></nav></header>
+<main><section class="hero"><div class="wrap"><div class="eyebrow"><span class="dot"></span> Smart Inbox · Schoolproject</div><h1>Een inbox.<br><span>Meer overzicht.</span></h1><p class="intro">EASYMAIL sorteert berichten automatisch, zodat je sneller vindt wat belangrijk is.</p><div class="actions"><a class="btn primary" href="#demo">Probeer de demo ↓</a><a class="btn" href="EASYMAIL-project.zip" download>↓ Download project</a></div><p class="note">Gratis demo met fictieve e-mails. Geen Gmail-toegang.</p></div></section>
+<section class="wrap demo-section" id="demo" aria-label="Interactieve EASYMAIL demo"><div class="demo"><div class="demo-top"><strong>▱ &nbsp; EASYMAIL / Inbox</strong><span><span class="dot"></span> Lokale demo</span></div><div class="demo-grid"><aside class="sidebar"><div class="side-title">MAILBOX</div><div id="filters"></div></aside><div class="main"><div class="toolbar"><h2 id="view-title">Inbox</h2><label class="sr" for="search">Zoek berichten</label><input id="search" class="search" placeholder="Zoek berichten…" autocomplete="off"><button class="btn small" id="sort" type="button">✧ Sorteer alles</button><select class="mobile-filter" id="mobile-filter" aria-label="Categorie"></select></div><div id="rows" class="rows"></div><div class="demo-bottom"><span id="status" role="status" aria-live="polite"></span><button class="reset" id="reset">Herstel demo</button></div></div></div>
+<div class="sorter"><div><h3>Test de sorteerder zelf.</h3><p>Voer een verzonnen mail in en zie direct welke categorie de sorteerder kiest. Alles blijft in je browser.</p><div id="result" class="result" role="status" aria-live="polite">Probeer bijvoorbeeld een factuur of een roosterwijziging.</div></div><form class="form" id="test-form"><label>Afzender<input id="from" maxlength="120" placeholder="docent@school.test" required></label><label>Onderwerp<input id="subject" maxlength="180" placeholder="Roosterwijziging" required></label><label class="wide">Bericht<textarea id="body" maxlength="1200" placeholder="De les begint morgen om 10.00 uur."></textarea></label><div class="wide form-footer"><button class="btn small" type="button" id="example">Vul voorbeeld in</button><button type="submit" class="btn primary small">Analyseer &amp; voeg toe →</button></div></form></div></div></section>
+<section class="wrap features" aria-label="Functies"><article><div class="feature-icon">✧</div><h3>Automatisch gesorteerd</h3><p>Herken school, werk en andere categorieën op basis van slimme regels.</p></article><article><div class="feature-icon">⌕</div><h3>Snel terugvinden</h3><p>Zoek, filter en bewaar belangrijke berichten als favoriet.</p></article><article><div class="feature-icon">▤</div><h3>Google Sheets</h3><p>De volledige schooldemo gebruikt een spreadsheet voor regels en sessies.</p></article></section>
+<section id="download" class="wrap download"><div><h2>Gebruik het project zelf.</h2><p>Download de broncode, testgegevens en installatiehandleiding.<br>De lokale demo werkt meteen; de volledige app vereist Google Apps Script.</p></div><div class="download-actions"><a class="btn primary" href="EASYMAIL-project.zip" download>↓ Download ZIP</a><a class="btn" href="https://github.com/nolanjayw-lang/Clavis" target="_blank" rel="noopener noreferrer">Bekijk broncode ↗</a></div></section></main>
+<footer><div class="wrap footer-inner"><span>© 2026 EASYMAIL · Informatica</span><span>Geen echte e-mails of loginregistratie.</span><a href="https://github.com/nolanjayw-lang/Clavis" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></footer>
+<dialog id="reader"><div class="dialog-head"><span id="detail-category"></span><button class="close" id="close" aria-label="Sluiten">×</button></div><h3 id="detail-subject"></h3><div id="detail-from" class="detail-from"></div><p id="detail-body"></p><div class="dialog-buttons"><button class="btn small" id="detail-star">Favoriet</button><button class="btn primary small" id="close-bottom">Sluiten</button></div></dialog>
 <script>
+/* Zelfstandige preview: versie 6-classificatie met een vaste kopie van de filterregels.
+   Geen Apps Script, Gmail, netwerkverzoeken of persoonlijke opslag. */
+// EASYMAIL - veilige testversie met Google Sheets
+// Bestaande sorteerfuncties behouden. Geen toegang tot echte mailboxen.
 
-/* ===================================
-   VUL HIER JE GOOGLE APPS SCRIPT LINK IN
-   =================================== */
-
-const APP_URL = 'PLAK_HIER_JE_APPS_SCRIPT_EXEC_LINK';
-
-const $ = id => document.getElementById(id);
-
-/* ICONEN */
-
-const icons = {
-  download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
-  arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',
-  inbox:'<path d="M4 4h16l2 10v6H2v-6zM2 14h6l2 3h4l2-3h6"/>',
-  sparkles:'<path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/>',
-  check:'<path d="m5 12 4 4L19 6"/>',
-  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
-  shield:'<path d="m12 2 9 4v6q0 7-9 10-9-3-9-10V6zM8 12l3 3 5-6"/>',
-  settings:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',
-  user:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/>',
-  sheet:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M7 8h10M7 12h10M7 16h10M12 8v12"/>',
-  school:'<path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6"/>',
-  business:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V3h8v4M3 13h18"/>',
-  tag:'<path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1"/>',
-  mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 6 10 8L22 6"/>',
-  gaming:'<path d="M7 7h10q4 0 5 8t-6 2l-2-2h-4l-2 2q-7 6-6-2t5-8zM7 10v5m-2.5-2.5h5m7-1h.01m3 3h.01"/>',
-  spam:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/>',
-  select:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/>',
-  moon:'<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"/>'
-};
-
-function icon(name){
-  return `<svg class="icon" viewBox="0 0 24 24"
-    aria-hidden="true">${icons[name]||icons.mail}</svg>`;
-}
-
-function initIcons(){
-  document.querySelectorAll('[data-icon]').forEach(element=>{
-    element.innerHTML=icon(element.dataset.icon);
-  });
-}
-
-/* EASYMAIL LOGO */
-
-const logo = `
-<svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
-  <path d="M7 67 Q18 99 59 78"
-    stroke="#2585ff"
-    stroke-width="5"
-    stroke-dasharray="7 8"
-    stroke-linecap="round"/>
-  <path d="M14 43 L92 9 L66 87 L43 62 Z" fill="#2585ff"/>
-  <path d="M14 43 L92 9 L43 62 Z" fill="#72c9ff"/>
-  <path d="M43 62 L92 9 L51 71 L39 83 Z" fill="#0756c5"/>
-</svg>`;
-
-document.querySelectorAll('[data-logo]').forEach(element=>{
-  element.innerHTML=logo;
-});
-
-/* FUNCTIES */
-
-const features = [
-  {
-    icon:'sparkles',
-    title:'Automatisch sorteren',
-    text:'Slimme filterregels herkennen verschillende soorten e-mails en plaatsen deze automatisch in overzichtelijke categorieën.'
-  },
-  {
-    icon:'select',
-    title:'Meerdere e-mails beheren',
-    text:'Selecteer meerdere gesprekken tegelijk om berichten te verwijderen, archiveren of als gelezen te markeren.'
-  },
-  {
-    icon:'search',
-    title:'Snel terugvinden',
-    text:'Vind berichten eenvoudig door te zoeken op afzender of onderwerp, of gebruik een van de categorieën.'
-  },
-  {
-    icon:'sheet',
-    title:'Google Sheets-integratie',
-    text:'Pas zoekwoorden en labels aan in een spreadsheet zonder dat je de broncode hoeft te wijzigen.'
-  },
-  {
-    icon:'inbox',
-    title:'100 berichten per keer',
-    text:'Bekijk direct je recentste inboxgesprekken en laad oudere berichten wanneer je ze nodig hebt.'
-  },
-  {
-    icon:'shield',
-    title:'Geen externe AI-API',
-    text:'De sorteerlogica draait binnen het Apps Script-project. Je e-mailinhoud wordt niet naar externe AI-modellen gestuurd.'
-  },
-  {
-    icon:'settings',
-    title:'Zelflerende sorteerregels',
-    text:'Corrigeer een verkeerd gesorteerd bericht. EASYMAIL onthoudt jouw voorkeuren voor vergelijkbare berichten.'
-  },
-  {
-    icon:'user',
-    title:'Opgeslagen contacten',
-    text:'Bewaar belangrijke contacten zodat je snel een nieuw bericht naar de juiste ontvanger kunt sturen.'
-  },
-  {
-    icon:'moon',
-    title:'Jouw eigen uitstraling',
-    text:'Kies tussen Dark, Midnight en Light Mode en gebruik de interface die het beste bij jou past.'
-  }
+const CATEGORIES = [
+  'school', 'security', 'business', 'personal',
+  'socials', 'promotions', 'gaming', 'spam', 'other'
 ];
 
-$('feature-grid').innerHTML=features.map(feature=>`
-  <article class="feature reveal">
-    <div class="feature-icon">${icon(feature.icon)}</div>
-    <h3>${feature.title}</h3>
-    <p>${feature.text}</p>
-  </article>
-`).join('');
+function address_(from) {
+  return (String(from).match(/<([^>]+)>/) || [null, from])[1]
+    .trim().toLowerCase();
+}
 
-/* CATEGORIEËN */
+function normalize_(text) {
+  return String(text || '').toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
 
-const categories = {
-  school:{
-    label:'School',
-    color:'#22c7e9',
-    icon:'school',
-    description:'Opdrachten, cijfers en roosterwijzigingen'
-  },
-  security:{
-    label:'Security',
-    color:'#fb7185',
-    icon:'shield',
-    description:'Inlogcodes en beveiligingsmeldingen'
-  },
-  business:{
-    label:'Business',
-    color:'#60a5fa',
-    icon:'business',
-    description:'Projecten, facturen en bestellingen'
-  },
-  personal:{
-    label:'Personal',
-    color:'#34d399',
-    icon:'user',
-    description:'Persoonlijke berichten en contacten'
-  },
-  socials:{
-    label:'Socials',
-    color:'#f472b6',
-    icon:'user',
-    description:'Sociale media en notificaties'
-  },
-  promotions:{
-    label:'Promotions',
-    color:'#b58aff',
-    icon:'tag',
-    description:'Nieuwsbrieven en aanbiedingen'
-  },
-  gaming:{
-    label:'Gaming',
-    color:'#818cf8',
-    icon:'gaming',
-    description:'Games en platformnotificaties'
-  },
-  spam:{
-    label:'Spam',
-    color:'#fbbf24',
-    icon:'spam',
-    description:'Ongewenste berichten'
-  },
-  other:{
-    label:'Overig',
-    color:'#94a3b8',
-    icon:'mail',
-    description:'Berichten zonder duidelijke categorie'
+function contains_(text, keyword) {
+  const escaped = normalize_(keyword)
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  return new RegExp(
+    '(^|[^a-z0-9])' + escaped + '($|[^a-z0-9])',
+    'i'
+  ).test(normalize_(text));
+}
+
+function domainMatches_(domain, keyword) {
+  return domain === keyword ||
+    domain.endsWith('.' + keyword);
+}
+
+// BERICHTEN OPSCHONEN
+
+function cleanBody_(body, from, subject) {
+  let text = String(body || '').replace(/\r\n/g, '\n');
+
+  text = text
+    .replace(/<img\b[^>]*>/gi, '')
+    .replace(/<\/?(?:div|span|p|br|table|tr|td|strong|em|a)\b[^>]*>/gi, '')
+    .replace(/!\[[^\]]*\]\([^)\n]*\)/g, '')
+    .replace(/\[image:[^\]]*\]/gi, '')
+    .replace(/^[ \t]*[=_-]{8,}[ \t]*$/gm, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'");
+
+  const domain = address_(from).split('@').pop();
+
+  if (domainMatches_(domain, 'github.com')) {
+    text = text
+      .replace(/^[^\n]+(?:left a comment|commented on|replied to)[^\n]*\n*/i, '')
+      .replace(/^\s*Reply to this email directly or view it on GitHub:[\s\S]*$/im, '')
+      .replace(/^\s*View it on GitHub:[\s\S]*$/im, '')
+      .replace(/^\s*Unsubscribe from this thread:[\s\S]*$/im, '')
+      .replace(/^\s*You are receiving this because[\s\S]*$/im, '')
+      .replace(/^\s*Message ID:\s*<[^>]+>\s*$/gim, '')
+      .replace(/\n--\s*$/g, '');
   }
-};
 
-$('category-panel').innerHTML=Object.values(categories).map(category=>`
-  <div class="category-item">
-    <div class="category-icon"
-      style="color:${category.color};background:${category.color}15">
-      ${icon(category.icon)}
-    </div>
-    <div class="category-info">
-      <strong>${category.label}</strong>
-      <div>${category.description}</div>
-    </div>
-    <span class="category-check">✓</span>
-  </div>
-`).join('');
-
-/* INTERACTIEVE DEMO
-   Uitsluitend fictieve voorbeeldberichten.
-   Er worden geen echte e-mails opgehaald. */
-
-const demoMails = [
-  {
-    sender:'Google Classroom',
-    subject:'Nieuwe opdracht beschikbaar',
-    cat:'school',
-    date:'09:42',
-    unread:true,
-    body:'Hallo!\n\nEr staat een nieuwe opdracht klaar in Google Classroom.\n\nBekijk de opdracht en lever deze vrijdag in.'
-  },
-  {
-    sender:'Google',
-    subject:'Beveiligingsmelding voor je account',
-    cat:'security',
-    date:'09:21',
-    unread:true,
-    body:'Dit is een fictieve beveiligingsmelding om de Security-categorie te demonstreren.'
-  },
-  {
-    sender:'GitHub',
-    subject:'Nieuwe reactie op je project',
-    cat:'business',
-    date:'08:54',
-    unread:true,
-    body:'De nieuwste versie van het project ziet er goed uit.\n\nDe functionaliteiten kunnen worden getest.'
-  },
-  {
-    sender:'Somtoday',
-    subject:'Roosterwijziging voor morgen',
-    cat:'school',
-    date:'08:31',
-    unread:true,
-    body:'Beste leerling,\n\nHet lesrooster voor morgen is aangepast.\nControleer je actuele rooster.'
-  },
-  {
-    sender:'Instagram',
-    subject:'Je hebt een nieuwe volger',
-    cat:'socials',
-    date:'08:15',
-    unread:true,
-    body:'Dit is een voorbeeld van een sociale media-notificatie.'
-  },
-  {
-    sender:'Webshop',
-    subject:'Ontdek onze nieuwste aanbiedingen',
-    cat:'promotions',
-    date:'Gisteren',
-    unread:false,
-    body:'Dit is een voorbeeld van een commerciële nieuwsbrief.'
-  },
-  {
-    sender:'Alex',
-    subject:'Afspreken dit weekend?',
-    cat:'personal',
-    date:'Gisteren',
-    unread:false,
-    body:'Hey!\n\nHeb je dit weekend tijd om af te spreken?\n\nGroetjes,\nAlex'
-  },
-  {
-    sender:'Game Studio',
-    subject:'Nieuwe game-update beschikbaar',
-    cat:'gaming',
-    date:'Gisteren',
-    unread:false,
-    body:'De nieuwste game-update is beschikbaar.\nBekijk de nieuwe functies en verbeteringen.'
+  if (/classroom\.google\.com|classroom/i.test(from)) {
+    text = text
+      .replace(/^\s*(?:Instellingen voor meldingen|Notification settings)[^\n]*$/gim, '')
+      .replace(/^\s*(?:Afmelden voor meldingen|Unsubscribe from notifications)[^\n]*$/gim, '');
   }
-];
 
-let currentCategory='all';
+  return text.replace(/\n{3,}/g, '\n\n').trim();
+}
 
-function renderDemo(){
+// ZELFLERENDE SORTERING
 
-  const tabs=[
-    ['all','Alles'],
-    ...Object.entries(categories).map(([key,c])=>[key,c.label])
+function words_(text) {
+  const stop = [
+    'https','http','deze','voor','naar','niet','meer',
+    'with','that','this','your','email','bericht',
+    'from','reply','unsubscribe','message','receiving',
+    'worden','hebben','zijn','have','will','about'
   ];
 
-  $('demo-tabs').innerHTML=tabs.map(([key,label])=>`
-    <button class="preview-tab ${currentCategory===key?'active':''}"
-      onclick="filterDemo('${key}')">
-      ${label}
-    </button>
-  `).join('');
+  return [...new Set(
+    normalize_(text).match(/[a-z]{3,24}/g) || []
+  )].filter(word => !stop.includes(word)).slice(0, 45);
+}
 
-  const filtered=demoMails
-    .map((mail,index)=>({...mail,index}))
-    .filter(mail=>currentCategory==='all'||mail.cat===currentCategory);
+function result_(category, reason) {
+  return { cat: category, reason };
+}
 
-  if(!filtered.length){
-    $('demo-mails').innerHTML=`
-      <div style="padding:80px 20px;text-align:center;color:#929caf;font-size:13px">
-        Geen voorbeeldberichten in deze categorie.
-      </div>`;
-    return;
+// GEWOGEN SPREADSHEETREGELS
+
+const compiledRules_ = new WeakMap();
+function classifySheet_(mail, rules) {
+  const scores = {};
+  const matches = {};
+  const domain = mail.address.split('@').pop() || '';
+
+  let compiled = compiledRules_.get(rules);
+  if (!compiled) {
+    compiled = rules.map(rule => {
+      const keyword = rule.keyword;
+      const isDomain = /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(keyword);
+      const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      return {keyword,category:rule.category,isDomain,rx:isDomain?null:new RegExp('(^|[^a-z0-9])'+escaped+'($|[^a-z0-9])','i')};
+    });
+    compiledRules_.set(rules,compiled);
   }
+  const subject=normalize_(mail.subject), from=normalize_(mail.from), text=normalize_(mail.text);
+  compiled.forEach(rule => {
+    const keyword=rule.keyword;
+    let score=0;
+    if(rule.isDomain) { if(domainMatches_(domain,keyword)) score=35; }
+    else {
+      if(rule.rx.test(subject)) score+=12;
+      if(rule.rx.test(from)) score+=8;
+      if(rule.rx.test(text)) score+=2;
+    }
+    if (!score) return;
+    // Spam vereist een sterk signaal; losse treffers in tekst zijn niet genoeg.
+    if (rule.category === 'spam') return;
 
-  $('demo-mails').innerHTML=filtered.map(mail=>{
-    const c=categories[mail.cat];
+    if (!scores[rule.category]) {
+      scores[rule.category] = [];
+      matches[rule.category] = [];
+    }
 
-    return `
-      <button class="preview-row ${mail.unread?'unread':''}"
-        onclick="openDemoMail(${mail.index})">
-
-        <span class="checkbox-demo"></span>
-
-        <span class="avatar"
-          style="background:${c.color}20;color:${c.color}">
-          ${mail.sender.charAt(0)}
-        </span>
-
-        <span class="preview-sender">${mail.sender}</span>
-
-        <span class="preview-badge"
-          style="background:${c.color}15;color:${c.color}">
-          ${c.label}
-        </span>
-
-        <span class="preview-subject">${mail.subject}</span>
-
-        <span class="preview-date">${mail.date}</span>
-
-      </button>
-    `;
-  }).join('');
-}
-
-function filterDemo(category){
-  currentCategory=category;
-  renderDemo();
-}
-
-function openDemoMail(index){
-  const mail=demoMails[index];
-
-  $('demo-subject').textContent=mail.subject;
-  $('demo-sender').textContent='Van: '+mail.sender;
-  $('demo-body').textContent=mail.body;
-
-  $('demo-dialog').showModal();
-}
-
-/* WEB-APP OPENEN */
-
-function openApp(){
-  if(!/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec\/?$/.test(APP_URL)){
-    alert('De EASYMAIL web-app-link is nog niet ingesteld.');
-    return;
-  }
-
-  window.location.href=APP_URL;
-}
-
-/* DOWNLOAD EN INSTALLATIE */
-
-const installInstructions={
-  windows:`
-    <ol>
-      <li>Open EASYMAIL in Google Chrome of Microsoft Edge.</li>
-      <li>Open het menu rechtsboven in je browser.</li>
-      <li>Kies de installatie- of snelkoppelingsoptie, indien beschikbaar.</li>
-      <li>Open EASYMAIL voortaan via je bureaublad.</li>
-    </ol>
-  `,
-  mac:`
-    <ol>
-      <li>Open EASYMAIL in Safari of Google Chrome.</li>
-      <li>Gebruik de optie Voeg toe aan Dock of maak een snelkoppeling, indien beschikbaar.</li>
-      <li>Open EASYMAIL vanuit je Dock of applicatieoverzicht.</li>
-    </ol>
-  `,
-  mobile:`
-    <ol>
-      <li>Open EASYMAIL in Safari of Chrome.</li>
-      <li>Open het deelmenu of browsermenu.</li>
-      <li>Kies Zet op beginscherm of Toevoegen aan startscherm, indien beschikbaar.</li>
-      <li>Open EASYMAIL via het nieuwe pictogram.</li>
-    </ol>
-  `
-};
-
-function selectPlatform(platform){
-  document.querySelectorAll('[data-platform]').forEach(button=>{
-    button.classList.toggle(
-      'active',
-      button.dataset.platform===platform
-    );
+    scores[rule.category].push(score);
+    matches[rule.category].push(keyword);
   });
 
-  $('install-instructions').innerHTML=
-    installInstructions[platform];
+  const ranked = Object.entries(scores)
+    .map(([category, values]) => [
+      category,
+      values.sort((a, b) => b - a)
+        .slice(0, 3)
+        .reduce((a, b) => a + b, 0)
+    ])
+    .sort((a, b) => b[1] - a[1]);
+
+  if (
+    ranked.length &&
+    ranked[0][1] >= 10 &&
+    (
+      ranked.length === 1 ||
+      ranked[0][1] - ranked[1][1] >= 4
+    )
+  ) {
+    const category = ranked[0][0];
+
+    return result_(
+      category,
+      'Filterregels: ' + matches[category].join(', ')
+    );
+  }
+
+  return null;
 }
 
-function showDownload(){
-  const platform=navigator.platform||'';
-  const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
+// AUTOMATISCHE CLASSIFICATIE
 
-  selectPlatform(
-    mobile?'mobile':/Mac/i.test(platform)?'mac':'windows'
-  );
+function classify_(mail, training, manualRules, sheetRules) {
+  if (mail.spam)
+    return result_('spam', 'Vooraf gemarkeerd als spam');
 
-  $('download-dialog').showModal();
-}
+  const manual = manualRules['t:' + mail.id] ||
+    manualRules['s:' + mail.address];
 
-function closeDialog(id){
-  $(id).close();
-}
+  if (manual && CATEGORIES.includes(manual))
+    return result_(manual, 'Handmatige voorkeur');
 
-document.querySelectorAll('dialog').forEach(dialog=>{
-  dialog.addEventListener('click',event=>{
-    if(event.target===dialog){
-      const rect=dialog.getBoundingClientRect();
+  const sender = normalize_(mail.from);
+  const subject = normalize_(mail.subject);
+  const text = normalize_(mail.text);
+  const domain = mail.address.split('@').pop() || '';
 
-      if(
-        event.clientX<rect.left||
-        event.clientX>rect.right||
-        event.clientY<rect.top||
-        event.clientY>rect.bottom
-      ){
-        dialog.close();
-      }
+  // Beveiligingsmeldingen hebben voorrang.
+
+  const security = /beveiligingsmelding|beveiligingswaarschuwing|inlogcode|verificatiecode|security alert|verification code|password reset|new sign-in|nieuwe login|nieuwe inlogpoging|two-factor|one-time password|suspicious activity|account recovery|wachtwoord opnieuw instellen/i;
+
+  if (security.test(subject))
+    return result_('security', 'Beveiligingsmelding');
+
+  // Context vóór losse trefwoorden: transacties, beveiliging en afzender.
+  const schoolSender = /(^|\.)(school\.test|demo\.magister\.test|fioretti\.nl|fiorettileerling\.nl|magister\.net|magister\.nl|somtoday\.nl|classroom\.google\.com|itslearning\.com|zermelo\.nl)$/.test(domain) || domain.endsWith('.edu');
+  const strongSecurity = /\b(verificatiecode|bevestigingscode|authenticatiecode|beveiligingscode|wachtwoord (gewijzigd|resetten|herstellen|vergeten)|nieuw apparaat aangemeld|account geblokkeerd|verdachte inlogpoging|two-factor authentication)\b/.test(subject);
+  if (strongSecurity) return result_('security','Specifieke beveiligingsmelding');
+  if (schoolSender) return result_('school','Bekende onderwijsafzender');
+
+  // Alleen sterke spam-signalen in het onderwerp; niet een woord in de tekst.
+  const fraud = /\b(claim je prijs|claim your winnings|lottery winner|loterij gewonnen|onverwachte erfenis|unclaimed inheritance|nigeriaanse prins|guaranteed profits|gegarandeerd rendement|advance fee|get rich quick|word snel rijk)\b/.test(subject);
+  if (fraud && !/waarschuwing|pas op|voorbeeld|uitleg/.test(subject)) return result_('spam','Sterke misleidende prijs- of fraudemelding');
+
+  const transaction = /^(?:(?:re|fw|fwd):\s*)*(factuur|invoice|offerte|betalingsherinnering|betalingsbevestiging|orderbevestiging|bestelbevestiging|bestelling verzonden|pakket bezorgd|retourbevestiging|verzendbevestiging)\b/.test(subject);
+  if (transaction) return result_('business','Concreet transactieonderwerp');
+  const gamingEvent = /\b(game tournament|match ended|patch notes|game update|season rewards|battle pass|game rewards|nieuwe game-update)\b/.test(subject);
+  const commercial = /\b(korting|kortingscode|aanbieding|nieuwsbrief|newsletter|discount|special offer|limited time offer|black friday|cyber monday|actieprijs|laatste kans|premium offer|shop now|gratis verzending|flash sale|nieuwe collectie|koop nu|bestel nu)\b/.test(subject);
+  // De bestaande spreadsheetregel voor Chess blijft leidend bij reclame,
+  // maar een reguliere wedstrijdmelding is geen spam.
+  const spamDomain = sheetRules.some(r => r.category === 'spam' && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(r.keyword) && domainMatches_(domain,r.keyword));
+  if (gamingEvent && !commercial) return result_('gaming','Concrete spel- of wedstrijdmelding');
+  if (spamDomain && commercial) return result_('spam','Domeinregel gecombineerd met reclame');
+  if (commercial) return result_('promotions','Commerciële bedoeling van onderwerp');
+  if (/\b(nieuw vriendschapsverzoek|nieuw volgverzoek|nieuwe volger|nieuwe connectie|nieuwe reactie|heeft je getagd|new follower|friend request|commented on your post|new subscriber)\b/.test(subject)) return result_('socials','Concrete sociale melding');
+  if (/\b(toets|proefwerk|huiswerk|roosterwijziging|inleveropdracht|lesuitval|toetsweek)\b/.test(subject) && /\b(docent|leerling|klas|wiskunde|les|planning|rooster)\b/.test(subject+' '+text)) return result_('school','Schoolonderwerp met onderwijscontext');
+
+  // Gebruik de filterregels uit de oorspronkelijke spreadsheet.
+
+  const sheetResult = classifySheet_(mail, sheetRules);
+
+  if (sheetResult)
+    return sheetResult;
+
+  // Onderwijsplatforms.
+
+  if (
+    /magister|somtoday|itslearning|classroom\.google|fioretti|onderwijs|school|\.edu$/.test(domain) ||
+    /\(classroom\)|\(somtoday\)|\(magister\)/.test(sender) ||
+    /nieuwe mededeling|worden ingeleverd|inleveropdracht|huiswerk|strafwerk|toetsweek|lesrooster|roosterwijziging|new assignment/.test(subject)
+  ) {
+    return result_('school', 'Onderwijsplatform');
+  }
+
+  // Reclame en aanbiedingen.
+
+  if (
+    /korting|aanbieding|nieuwsbrief|discount|special offer|limited time|black friday|actieprijs|laatste kans|premium offer|shop now/.test(subject)
+  ) {
+    return result_('promotions', 'Commerciele aanbieding');
+  }
+
+  // Technische en zakelijke notificaties.
+
+  if (
+    /(^|\.)(github\.com|gitlab\.com|atlassian\.net|trello\.com|linear\.app)$/.test(domain) ||
+    /pull request|merge request|issue\s*#\d+|left a comment/.test(subject)
+  ) {
+    return result_('business', 'Projectmelding');
+  }
+
+  // Social media.
+
+  if (
+    /(^|\.)(instagram\.com|facebook\.com|facebookmail\.com|tiktok\.com|snapchat\.com|linkedin\.com|discord\.com|youtube\.com|pinterest\.com|reddit\.com)$/.test(domain)
+  ) {
+    return result_('socials', 'Socialmediaplatform');
+  }
+
+  // Gaming.
+
+  if (
+    /(^|\.)(chess\.com|lichess\.org|roblox\.com|steampowered\.com|epicgames\.com|riotgames\.com|playstation\.com|xbox\.com|supercell\.com|rockstargames\.com)$/.test(domain)
+  ) {
+    return result_('gaming', 'Gamingplatform');
+  }
+
+  // Vergelijk met eerdere handmatige correcties.
+
+  const terms = words_(subject + ' ' + text.slice(0, 1200));
+
+  let best = null;
+  let similarity = 0.30;
+
+  training.forEach(sample => {
+    if (
+      !CATEGORIES.includes(sample.category) ||
+      !Array.isArray(sample.words)
+    ) return;
+
+    const overlap = sample.words.filter(
+      word => terms.includes(word)
+    ).length;
+
+    const union = new Set([...terms, ...sample.words]).size;
+    const score = overlap / (union || 1);
+
+    if (overlap >= 3 && score > similarity) {
+      best = sample.category;
+      similarity = score;
     }
   });
-});
 
-/* SCROLL ANIMATIES */
+  if (best && best !== 'spam')
+    return result_(best, 'Vergelijkbaar met eerdere correcties');
 
-if('IntersectionObserver' in window){
-  const observer=new IntersectionObserver(entries=>{
-    entries.forEach(entry=>{
-      if(entry.isIntersecting){
-        entry.target.classList.add('visible');
-        observer.unobserve(entry.target);
-      }
-    });
-  },{threshold:0.08});
+  // Aanvullende trefwoorden.
 
-  document.querySelectorAll('.reveal').forEach(element=>{
-    observer.observe(element);
-  });
-}else{
-  document.querySelectorAll('.reveal').forEach(element=>{
-    element.classList.add('visible');
-  });
+  const keywords = {
+    school: [
+      'school','huiswerk','docent','leerling','cijfer',
+      'toets','classroom','rooster','lesmateriaal',
+      'studie','examen','assignment graded',
+      'schoolopdracht','mentorles'
+    ],
+
+    security: [
+      'beveiliging','verificatie','wachtwoord',
+      'inlogpoging','authenticatie','security',
+      'verification','password','login alert',
+      'account recovery','nieuw apparaat'
+    ],
+
+    business: [
+      'factuur','invoice','offerte','bestelling','betaling',
+      'vergadering','meeting','klant','contract','project',
+      'order confirmation','github','receipt','shipment',
+      'bezorging','afspraakbevestiging','werkzaamheden',
+      'sollicitatie','stageovereenkomst','salarisstrook'
+    ],
+
+    personal: [
+      'verjaardag','birthday','familie','vrienden',
+      'persoonlijk bericht','groetjes','hoe gaat het',
+      'beterschap','gefeliciteerd','lang niet gesproken'
+    ],
+
+    socials: [
+      'instagram','tiktok','snapchat','discord','linkedin',
+      'facebook','youtube','spotify','nieuwe volger',
+      'new follower','pinterest','social media',
+      'friend request','follow request'
+    ],
+
+    promotions: [
+      'korting','discount','nieuwsbrief','newsletter',
+      'aanbieding','sale','special offer','actieprijs',
+      'exclusive offer','promotie','limited offer',
+      'gratis verzending','shop now','black friday'
+    ],
+
+    gaming: [
+      'chess.com','lichess','roblox','minecraft',
+      'fortnite','game update','match ended',
+      'partij tegen','gaming','steam','playstation',
+      'battle pass','patch notes','game rewards'
+    ],
+
+    spam: [
+      'claim your winnings','lottery winner',
+      'onverwachte erfenis','unclaimed inheritance',
+      'nigeriaanse prins','guaranteed profits',
+      'get rich quick'
+    ]
+  };
+
+  const ranked = Object.entries(keywords).map(
+    ([category, list]) => [
+      category,
+      list.reduce((score, word) =>
+        score +
+        (contains_(subject, word) ? 7 : 0) +
+        (contains_(sender, word) ? 5 : 0) +
+        (contains_(text, word) ? 1 : 0), 0)
+    ]
+  ).sort((a, b) => b[1] - a[1]);
+
+  if (
+    ranked[0][0] !== 'spam' && ranked[0][1] >= 5 &&
+    ranked[0][1] - ranked[1][1] >= 2
+  ) {
+    return result_(
+      ranked[0][0],
+      'Onderwerp, afzender en inhoud'
+    );
+  }
+
+  // Gebruik eventueel een meegegeven broncategorie.
+
+  if (mail.gmailCategory === 'promotions')
+    return result_('promotions', 'Gmail-categorie');
+
+  if (mail.gmailCategory === 'social')
+    return result_('socials', 'Gmail-categorie');
+
+  if (mail.gmailCategory === 'forums')
+    return result_('other', 'Forummelding');
+
+  // Persoonlijke berichten.
+
+  if (
+    !/noreply|no-reply|notification|automated|mailer-daemon/.test(sender) &&
+    /^(hoi|hallo|hey|hi|beste|dear)\b/.test(text.trim())
+  ) {
+    return result_('personal', 'Waarschijnlijk persoonlijk bericht');
+  }
+
+  return result_('other', 'Onvoldoende zekerheid');
 }
 
-/* START */
 
-$('year').textContent=new Date().getFullYear();
-
-initIcons();
-renderDemo();
-
-</script>
-
-</body>
-</html>
+const RULES = [{"keyword": "roosterwijziging", "category": "school"}, {"keyword": "rooster", "category": "school"}, {"keyword": "classroom.google.com", "category": "school"}, {"keyword": "somtoday", "category": "school"}, {"keyword": "magister", "category": "school"}, {"keyword": "fioretti", "category": "school"}, {"keyword": "huiswerk", "category": "school"}, {"keyword": "strafwerk", "category": "school"}, {"keyword": "nieuwe mededeling", "category": "school"}, {"keyword": "worden ingeleverd", "category": "school"}, {"keyword": "toetsweek", "category": "school"}, {"keyword": "lesmateriaal", "category": "school"}, {"keyword": "leerlingnummer", "category": "school"}, {"keyword": "schoolboeken", "category": "school"}, {"keyword": "schoolvak", "category": "school"}, {"keyword": "schooljaar", "category": "school"}, {"keyword": "schoolreis", "category": "school"}, {"keyword": "schoolproject", "category": "school"}, {"keyword": "schoolopdracht", "category": "school"}, {"keyword": "schoolrooster", "category": "school"}, {"keyword": "schoolagenda", "category": "school"}, {"keyword": "lesuitval", "category": "school"}, {"keyword": "tussenuren", "category": "school"}, {"keyword": "inhaaltoets", "category": "school"}, {"keyword": "rapportcijfers", "category": "school"}, {"keyword": "cijferlijst", "category": "school"}, {"keyword": "proefwerk", "category": "school"}, {"keyword": "tentamen", "category": "school"}, {"keyword": "eindexamen", "category": "school"}, {"keyword": "mentorles", "category": "school"}, {"keyword": "mentoravond", "category": "school"}, {"keyword": "ouderavond", "category": "school"}, {"keyword": "oudergesprek", "category": "school"}, {"keyword": "studiewijzer", "category": "school"}, {"keyword": "studieplanner", "category": "school"}, {"keyword": "inleveropdracht", "category": "school"}, {"keyword": "praktische opdracht", "category": "school"}, {"keyword": "nieuwe opdracht", "category": "school"}, {"keyword": "opdracht ingeleverd", "category": "school"}, {"keyword": "opdracht beoordeeld", "category": "school"}, {"keyword": "nieuwe beoordeling", "category": "school"}, {"keyword": "assignment due", "category": "school"}, {"keyword": "new assignment", "category": "school"}, {"keyword": "assignment graded", "category": "school"}, {"keyword": "class announcement", "category": "school"}, {"keyword": "google classroom", "category": "school"}, {"keyword": "itslearning.com", "category": "school"}, {"keyword": "zermelo.nl", "category": "school"}, {"keyword": "studiemeter.nl", "category": "school"}, {"keyword": "lessonup.com", "category": "school"}, {"keyword": "learnbeat.nl", "category": "school"}, {"keyword": "studygo.com", "category": "school"}, {"keyword": "wrts.nl", "category": "school"}, {"keyword": "duo.nl", "category": "school"}, {"keyword": "examenblad.nl", "category": "school"}, {"keyword": "beveiligingsmelding", "category": "security"}, {"keyword": "beveiligingswaarschuwing", "category": "security"}, {"keyword": "verdachte activiteit", "category": "security"}, {"keyword": "verdachte inlogpoging", "category": "security"}, {"keyword": "nieuwe inlogpoging", "category": "security"}, {"keyword": "nieuwe login", "category": "security"}, {"keyword": "inlogcode", "category": "security"}, {"keyword": "verificatiecode", "category": "security"}, {"keyword": "bevestigingscode", "category": "security"}, {"keyword": "authenticatiecode", "category": "security"}, {"keyword": "beveiligingscode", "category": "security"}, {"keyword": "wachtwoord gewijzigd", "category": "security"}, {"keyword": "wachtwoord herstellen", "category": "security"}, {"keyword": "wachtwoord resetten", "category": "security"}, {"keyword": "wachtwoord vergeten", "category": "security"}, {"keyword": "account herstellen", "category": "security"}, {"keyword": "account geblokkeerd", "category": "security"}, {"keyword": "accountbeveiliging", "category": "security"}, {"keyword": "nieuw apparaat", "category": "security"}, {"keyword": "ongebruikelijke activiteit", "category": "security"}, {"keyword": "tweestapsverificatie", "category": "security"}, {"keyword": "security alert", "category": "security"}, {"keyword": "security notification", "category": "security"}, {"keyword": "verification code", "category": "security"}, {"keyword": "password reset", "category": "security"}, {"keyword": "password changed", "category": "security"}, {"keyword": "new sign-in", "category": "security"}, {"keyword": "new login", "category": "security"}, {"keyword": "new device detected", "category": "security"}, {"keyword": "suspicious activity", "category": "security"}, {"keyword": "unusual activity", "category": "security"}, {"keyword": "account recovery", "category": "security"}, {"keyword": "two-factor authentication", "category": "security"}, {"keyword": "one-time password", "category": "security"}, {"keyword": "authentication code", "category": "security"}, {"keyword": "sign-in attempt", "category": "security"}, {"keyword": "login attempt", "category": "security"}, {"keyword": "confirm your identity", "category": "security"}, {"keyword": "verify your account", "category": "security"}, {"keyword": "github.com", "category": "business"}, {"keyword": "gitlab.com", "category": "business"}, {"keyword": "pull request", "category": "business"}, {"keyword": "merge request", "category": "business"}, {"keyword": "issue comment", "category": "business"}, {"keyword": "left a comment", "category": "business"}, {"keyword": "code review", "category": "business"}, {"keyword": "deployment successful", "category": "business"}, {"keyword": "deployment failed", "category": "business"}, {"keyword": "build failed", "category": "business"}, {"keyword": "repository", "category": "business"}, {"keyword": "atlassian.net", "category": "business"}, {"keyword": "trello.com", "category": "business"}, {"keyword": "linear.app", "category": "business"}, {"keyword": "slack.com", "category": "business"}, {"keyword": "notion.so", "category": "business"}, {"keyword": "factuur", "category": "business"}, {"keyword": "offerte", "category": "business"}, {"keyword": "invoice", "category": "business"}, {"keyword": "betalingsbevestiging", "category": "business"}, {"keyword": "betalingsherinnering", "category": "business"}, {"keyword": "betaalverzoek", "category": "business"}, {"keyword": "betaling ontvangen", "category": "business"}, {"keyword": "betaling mislukt", "category": "business"}, {"keyword": "orderbevestiging", "category": "business"}, {"keyword": "bestelbevestiging", "category": "business"}, {"keyword": "bestelling verzonden", "category": "business"}, {"keyword": "bestelling ontvangen", "category": "business"}, {"keyword": "bestelling geannuleerd", "category": "business"}, {"keyword": "bestelnummer", "category": "business"}, {"keyword": "aankoopbevestiging", "category": "business"}, {"keyword": "verzendbevestiging", "category": "business"}, {"keyword": "bezorgbevestiging", "category": "business"}, {"keyword": "track and trace", "category": "business"}, {"keyword": "pakket onderweg", "category": "business"}, {"keyword": "pakket bezorgd", "category": "business"}, {"keyword": "pakket afhalen", "category": "business"}, {"keyword": "retourbevestiging", "category": "business"}, {"keyword": "terugbetaling", "category": "business"}, {"keyword": "abonnementsbevestiging", "category": "business"}, {"keyword": "abonnement verlengd", "category": "business"}, {"keyword": "subscription renewed", "category": "business"}, {"keyword": "order confirmation", "category": "business"}, {"keyword": "payment received", "category": "business"}, {"keyword": "payment failed", "category": "business"}, {"keyword": "shipping confirmation", "category": "business"}, {"keyword": "delivery confirmation", "category": "business"}, {"keyword": "out for delivery", "category": "business"}, {"keyword": "refund processed", "category": "business"}, {"keyword": "receipt", "category": "business"}, {"keyword": "vergadering", "category": "business"}, {"keyword": "meeting invitation", "category": "business"}, {"keyword": "zakelijke afspraak", "category": "business"}, {"keyword": "afspraakbevestiging", "category": "business"}, {"keyword": "arbeidsovereenkomst", "category": "business"}, {"keyword": "sollicitatie", "category": "business"}, {"keyword": "stageovereenkomst", "category": "business"}, {"keyword": "salarisstrook", "category": "business"}, {"keyword": "loonstrook", "category": "business"}, {"keyword": "kvk.nl", "category": "business"}, {"keyword": "belastingdienst.nl", "category": "business"}, {"keyword": "mollie.com", "category": "business"}, {"keyword": "stripe.com", "category": "business"}, {"keyword": "paypal.com", "category": "business"}, {"keyword": "postnl.nl", "category": "business"}, {"keyword": "dhl.com", "category": "business"}, {"keyword": "ups.com", "category": "business"}, {"keyword": "fedex.com", "category": "business"}, {"keyword": "dpd.com", "category": "business"}, {"keyword": "instagram.com", "category": "socials"}, {"keyword": "facebook.com", "category": "socials"}, {"keyword": "facebookmail.com", "category": "socials"}, {"keyword": "tiktok.com", "category": "socials"}, {"keyword": "snapchat.com", "category": "socials"}, {"keyword": "discord.com", "category": "socials"}, {"keyword": "linkedin.com", "category": "socials"}, {"keyword": "twitter.com", "category": "socials"}, {"keyword": "x.com", "category": "socials"}, {"keyword": "pinterest.com", "category": "socials"}, {"keyword": "reddit.com", "category": "socials"}, {"keyword": "youtube.com", "category": "socials"}, {"keyword": "threads.net", "category": "socials"}, {"keyword": "bereal.com", "category": "socials"}, {"keyword": "nieuwe volger", "category": "socials"}, {"keyword": "nieuw volgverzoek", "category": "socials"}, {"keyword": "nieuw vriendschapsverzoek", "category": "socials"}, {"keyword": "nieuwe connectie", "category": "socials"}, {"keyword": "nieuwe reactie", "category": "socials"}, {"keyword": "heeft je getagd", "category": "socials"}, {"keyword": "heeft je genoemd", "category": "socials"}, {"keyword": "heeft je bericht geliket", "category": "socials"}, {"keyword": "heeft je gevolgd", "category": "socials"}, {"keyword": "new follower", "category": "socials"}, {"keyword": "friend request", "category": "socials"}, {"keyword": "follow request", "category": "socials"}, {"keyword": "mentioned you", "category": "socials"}, {"keyword": "tagged you", "category": "socials"}, {"keyword": "liked your post", "category": "socials"}, {"keyword": "commented on your post", "category": "socials"}, {"keyword": "new connection", "category": "socials"}, {"keyword": "new subscriber", "category": "socials"}, {"keyword": "nieuwsbrief", "category": "promotions"}, {"keyword": "aanbieding", "category": "promotions"}, {"keyword": "korting", "category": "promotions"}, {"keyword": "kortingscode", "category": "promotions"}, {"keyword": "actieprijs", "category": "promotions"}, {"keyword": "kortingsactie", "category": "promotions"}, {"keyword": "exclusieve aanbieding", "category": "promotions"}, {"keyword": "tijdelijke aanbieding", "category": "promotions"}, {"keyword": "laatste kans", "category": "promotions"}, {"keyword": "speciale aanbieding", "category": "promotions"}, {"keyword": "gratis verzending", "category": "promotions"}, {"keyword": "shop nu", "category": "promotions"}, {"keyword": "bestel nu", "category": "promotions"}, {"keyword": "koop nu", "category": "promotions"}, {"keyword": "profiteer nu", "category": "promotions"}, {"keyword": "mis het niet", "category": "promotions"}, {"keyword": "zomeruitverkoop", "category": "promotions"}, {"keyword": "winteruitverkoop", "category": "promotions"}, {"keyword": "magazijnuitverkoop", "category": "promotions"}, {"keyword": "uitverkoop", "category": "promotions"}, {"keyword": "black friday", "category": "promotions"}, {"keyword": "cyber monday", "category": "promotions"}, {"keyword": "weekenddeal", "category": "promotions"}, {"keyword": "dagdeal", "category": "promotions"}, {"keyword": "welkomstkorting", "category": "promotions"}, {"keyword": "premium aanbieding", "category": "promotions"}, {"keyword": "nieuw assortiment", "category": "promotions"}, {"keyword": "nieuwe collectie", "category": "promotions"}, {"keyword": "speciaal voor jou", "category": "promotions"}, {"keyword": "persoonlijke aanbieding", "category": "promotions"}, {"keyword": "verleng met korting", "category": "promotions"}, {"keyword": "upgrade naar premium", "category": "promotions"}, {"keyword": "newsletter", "category": "promotions"}, {"keyword": "discount", "category": "promotions"}, {"keyword": "discount code", "category": "promotions"}, {"keyword": "special offer", "category": "promotions"}, {"keyword": "exclusive offer", "category": "promotions"}, {"keyword": "limited time offer", "category": "promotions"}, {"keyword": "flash sale", "category": "promotions"}, {"keyword": "summer sale", "category": "promotions"}, {"keyword": "winter sale", "category": "promotions"}, {"keyword": "clearance sale", "category": "promotions"}, {"keyword": "shop now", "category": "promotions"}, {"keyword": "buy now", "category": "promotions"}, {"keyword": "free shipping", "category": "promotions"}, {"keyword": "save today", "category": "promotions"}, {"keyword": "early access sale", "category": "promotions"}, {"keyword": "premium offer", "category": "promotions"}, {"keyword": "promotional offer", "category": "promotions"}, {"keyword": "last chance", "category": "promotions"}, {"keyword": "new collection", "category": "promotions"}, {"keyword": "limited stock", "category": "promotions"}, {"keyword": "claim your discount", "category": "promotions"}, {"keyword": "don't miss out", "category": "promotions"}, {"keyword": "special deal", "category": "promotions"}, {"keyword": "roblox.com", "category": "gaming"}, {"keyword": "steampowered.com", "category": "gaming"}, {"keyword": "steamcommunity.com", "category": "gaming"}, {"keyword": "epicgames.com", "category": "gaming"}, {"keyword": "riotgames.com", "category": "gaming"}, {"keyword": "playstation.com", "category": "gaming"}, {"keyword": "xbox.com", "category": "gaming"}, {"keyword": "supercell.com", "category": "gaming"}, {"keyword": "minecraft.net", "category": "gaming"}, {"keyword": "rockstargames.com", "category": "gaming"}, {"keyword": "ubisoft.com", "category": "gaming"}, {"keyword": "ea.com", "category": "gaming"}, {"keyword": "battlenet.com", "category": "gaming"}, {"keyword": "blizzard.com", "category": "gaming"}, {"keyword": "nintendo.com", "category": "gaming"}, {"keyword": "twitch.tv", "category": "gaming"}, {"keyword": "lichess.org", "category": "gaming"}, {"keyword": "game update", "category": "gaming"}, {"keyword": "patch notes", "category": "gaming"}, {"keyword": "game rewards", "category": "gaming"}, {"keyword": "match ended", "category": "gaming"}, {"keyword": "game tournament", "category": "gaming"}, {"keyword": "season rewards", "category": "gaming"}, {"keyword": "battle pass", "category": "gaming"}, {"keyword": "nieuwe game-update", "category": "gaming"}, {"keyword": "verjaardag", "category": "personal"}, {"keyword": "birthday", "category": "personal"}, {"keyword": "gefeliciteerd", "category": "personal"}, {"keyword": "fijne verjaardag", "category": "personal"}, {"keyword": "happy birthday", "category": "personal"}, {"keyword": "fijne feestdagen", "category": "personal"}, {"keyword": "prettig weekend", "category": "personal"}, {"keyword": "fijne vakantie", "category": "personal"}, {"keyword": "hoe gaat het", "category": "personal"}, {"keyword": "lang niet gesproken", "category": "personal"}, {"keyword": "familiefeest", "category": "personal"}, {"keyword": "verjaardagsfeest", "category": "personal"}, {"keyword": "persoonlijk bericht", "category": "personal"}, {"keyword": "beterschap", "category": "personal"}, {"keyword": "groetjes", "category": "personal"}, {"keyword": "chess.com", "category": "spam"}, {"keyword": "nigeriaanse prins", "category": "spam"}, {"keyword": "claim your winnings", "category": "spam"}, {"keyword": "claim je prijs", "category": "spam"}, {"keyword": "lottery winner", "category": "spam"}, {"keyword": "loterij gewonnen", "category": "spam"}, {"keyword": "onverwachte erfenis", "category": "spam"}, {"keyword": "unclaimed inheritance", "category": "spam"}, {"keyword": "guaranteed profits", "category": "spam"}, {"keyword": "gegarandeerd rendement", "category": "spam"}, {"keyword": "get rich quick", "category": "spam"}, {"keyword": "word snel rijk", "category": "spam"}, {"keyword": "advance fee", "category": "spam"}, {"keyword": "studiekeuzeavond", "category": "school"}, {"keyword": "ziekmelding bevestigd", "category": "school"}, {"keyword": "cijfer gepubliceerd", "category": "school"}, {"keyword": "examenplanning", "category": "school"}, {"keyword": "nieuw apparaat aangemeld", "category": "security"}, {"keyword": "bevestigingscode voor je account", "category": "security"}, {"keyword": "wachtwoord opnieuw instellen", "category": "security"}, {"keyword": "vriendschapsuitnodiging", "category": "socials"}, {"keyword": "nieuwe reactie op je bericht", "category": "socials"}, {"keyword": "afspreken na school", "category": "personal"}, {"keyword": "code review aangevraagd", "category": "business"}, {"keyword": "offerte voor", "category": "business"}, {"keyword": "factuur met korting", "category": "business"}, {"keyword": "vergadering verplaatst", "category": "business"}, {"keyword": "kortingscode voor", "category": "promotions"}, {"keyword": "game update met", "category": "gaming"}, {"keyword": "misleidende prijsmelding", "category": "spam"}];
+const EXAMPLES = [["Magister (demo)", "rooster@demo.magister.test", "Roosterwijziging donderdag", "Beste leerling,\nDonderdag begint de les informatica om 10.00 uur in lokaal B12, in plaats van het eerste lesuur. Neem je laptop en oplader mee.\nMet vriendelijke groet,\nDe roosteradministratie"], ["Accountservice", "melding@account.test", "Beveiligingsmelding: nieuwe login", "Beste gebruiker,\nIn de demo is vandaag om 08.42 uur een nieuw apparaat aangemeld. Herken je deze fictieve sessie niet, dan kun je dit in het testportaal controleren.\nAccountservice"], ["Webwinkel", "boekhouding@winkel.test", "Factuur voor bestelling 123", "Beste klant,\nBij bestelling 123 hoort een factuur van €25,00. De bestelling bestaat uit twee notitieboeken en een pen. Bewaar dit overzicht bij je administratie.\nMet vriendelijke groet,\nBoekhouding"], ["Vriend", "vriend@voorbeeld.test", "Verjaardag zaterdag", "Hoi!\nZaterdag vier ik mijn verjaardag vanaf 15.00 uur. We gaan taart eten en daarna een spelletje doen. Laat je even weten of je erbij bent?\nGroetjes!"], ["Sportwinkel", "nieuws@sport.test", "Korting op sportschoenen", "Beste sportliefhebber,\nDeze week geven we 20 procent korting op een selectie sportschoenen. Er zijn verschillende modellen voor binnen en buiten. De actie loopt tot en met zondag.\nSportwinkel (demo)"], ["Sociaal platform", "melding@sociaal.test", "Nieuwe volger", "Hallo,\nJe profiel heeft er een nieuwe volger bij: DemoGebruiker42. Je kunt in het overzicht van het fictieve platform zien wie je volgt.\nTeam Sociaal Platform"], ["Spelplatform", "nieuws@spel.test", "Game update en patch notes", "Beste speler,\nVersie 2.4 is beschikbaar. In deze patch zijn problemen met het hoofdmenu opgelost en worden scores sneller bijgewerkt. Je kunt de wijzigingen bekijken in het spelmenu.\nSpelplatform"], ["Prijzendienst (demo)", "actie@prijs.test", "Toetsweek: roosterwijziging, claim je prijs", "Gefeliciteerd, je bent zogenaamd geselecteerd voor een prijs tijdens de toetsweek. Claim je prijs is de tekst van dit verzonnen prijsoverzicht. Er is geen echte prijs of actie beschikbaar."], ["Automatische dienst", "noreply@onbekend.test", "XQ-17", "Referentie XQ-17\nProces 4711 is om 08.05 uur afgerond. Statuscode: 004. Voor deze automatische melding is geen verdere actie nodig."]];
+const META={school:['School','#6ccee6'],security:['Security','#ff92a4'],business:['Business','#80b8ff'],personal:['Personal','#76d5ab'],socials:['Socials','#e6a3d8'],promotions:['Promotions','#c0a3ff'],gaming:['Gaming','#a4aaff'],spam:['Spam','#edbc72'],other:['Overig','#a4b1c3'],pending:['Ongesorteerd','#a5b1c2']};
+const $=id=>document.getElementById(id);let mails=[],view='all',nextId=0,opened=null,exampleIndex=0;
+function makeMail(sender,address,subject,body){return{id:'local-'+(++nextId),sender,address,from:sender+' <'+address+'>',subject,text:body,star:false,unread:true,cat:'pending',reason:'Nog niet gesorteerd',spam:false};}
+function classify(m){const r=classify_(m,[],{},RULES);m.cat=r.cat;m.reason=r.reason;return r;}
+function pill(cat){const info=META[cat]||META.other;const n=document.createElement('span');n.className='pill';n.style.color=info[1];n.textContent=info[0];return n;}
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+function matchesView(m){return view==='all'||(view==='starred'?m.star:m.cat===view);}
+function render(){const filters=[['all','Inbox'],['starred','Favorieten'],...Object.entries(META).map(([k,v])=>[k,v[0]])];const side=$('filters'),mobile=$('mobile-filter');side.replaceChildren();mobile.replaceChildren();for(const [key,label] of filters){const count=mails.filter(m=>key==='all'||(key==='starred'?m.star:m.cat===key)).length;const b=el('button','filter'+(view===key?' active':''));b.type='button';b.setAttribute('aria-pressed',String(view===key));b.append(el('span','',label),el('span','count',count));b.addEventListener('click',()=>{view=key;render()});side.append(b);const o=el('option','',label+' ('+count+')');o.value=key;o.selected=view===key;mobile.append(o);} $('view-title').textContent=filters.find(([k])=>k===view)?.[1]||'Inbox';const q=$('search').value.toLowerCase().trim();const shown=mails.filter(m=>matchesView(m)&&(!q||[m.sender,m.address,m.subject,m.text].join(' ').toLowerCase().includes(q)));const rows=$('rows');rows.replaceChildren();if(!shown.length)rows.append(el('div','empty','Geen berichten in deze weergave.'));for(const m of shown){const row=el('div','row'+(m.unread?' unread':''));const star=el('button','star'+(m.star?' on':''),m.star?'★':'☆');star.type='button';star.setAttribute('aria-label',(m.star?'Verwijder favoriet: ':'Voeg favoriet toe: ')+m.subject);star.setAttribute('aria-pressed',String(m.star));star.addEventListener('click',()=>{m.star=!m.star;render()});const avatar=el('span','avatar',m.sender.slice(0,1).toUpperCase());const sender=el('span','sender',m.sender);sender.title=m.sender;const subject=el('button','subject',m.subject);subject.type='button';subject.title=m.subject;subject.addEventListener('click',()=>openMail(m));row.append(star,avatar,sender,subject,pill(m.cat));rows.append(row);} $('status').textContent=shown.length+' van '+mails.length+' berichten · '+mails.filter(m=>m.cat!=='pending').length+' gesorteerd';}
+function reset(){mails=EXAMPLES.map(x=>makeMail(...x));view='all';$('search').value='';$('test-form').reset();$('result').textContent='Probeer bijvoorbeeld een factuur of een roosterwijziging.';exampleIndex=0;render();}
+function openMail(m){opened=m;m.unread=false;render();$('detail-category').replaceChildren(pill(m.cat));$('detail-subject').textContent=m.subject;$('detail-from').textContent='Van: '+m.from;$('detail-body').textContent=m.text||'(Geen berichtinhoud)';$('detail-star').textContent=m.star?'Verwijder favoriet':'Maak favoriet';$('reader').showModal();}
+$('search').addEventListener('input',render);$('mobile-filter').addEventListener('change',e=>{view=e.target.value;render()});$('sort').addEventListener('click',()=>{const t=performance.now();mails.forEach(classify);const elapsed=performance.now()-t;view='all';$('search').value='';render();$('result').textContent=mails.length+' berichten gesorteerd in '+elapsed.toFixed(1)+' ms (lokale verwerking).';});$('reset').addEventListener('click',reset);
+$('example').addEventListener('click',()=>{const x=EXAMPLES[exampleIndex++%EXAMPLES.length];$('from').value=x[1];$('subject').value=x[2];$('body').value=x[3];});$('test-form').addEventListener('submit',e=>{e.preventDefault();const address=$('from').value.trim(),subject=$('subject').value.trim(),body=$('body').value.trim();if(!address||!subject)return;if(mails.length>=40){$('result').textContent='De preview bevat maximaal 40 mails. Herstel de demo om opnieuw te beginnen.';return;}const m=makeMail(address,address,subject,body);const start=performance.now(),r=classify(m),elapsed=performance.now()-start;mails.unshift(m);view='all';$('search').value='';render();$('result').replaceChildren(pill(r.cat),el('p','',r.reason+' · '+elapsed.toFixed(1)+' ms lokaal'));});
+$('detail-star').addEventListener('click',()=>{if(!opened)return;opened.star=!opened.star;$('detail-star').textContent=opened.star?'Verwijder favoriet':'Maak favoriet';render()});for(const id of ['close','close-bottom'])$(id).addEventListener('click',()=>$('reader').close());$('reader').addEventListener('close',()=>{opened=null});reset();
+</script></body></html>
