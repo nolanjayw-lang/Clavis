@@ -52,4 +52,4 @@ Alle mails zijn fictief. Er worden geen echte mails verstuurd en er worden geen 
 ## Code en demo
 - [Broncode](https://github.com/nolanjayw-lang/Clavis)
 - Eerste versie (F): https://script.google.com/a/macros/fiorettileerling.nl/s/AKfycbx6Uhyj2LXFbycmlrcGZMwyuf7mihbZ10EGe6NZNbsKju_LYEXZ67cMUHTFSdQzhZjDTQ/exec
-- [Verbeterde versie (I)] (https://script.google.com/a/macros/fiorettileerling.nl/s/AKfycbxm4GWDQ_tTXKGkVh2WrCcytojZV_wRqTdDj1RgimdE0h4Qi3UY2QLiMU2Ws5wP77-Mrw/exec](https://github.com/nolanjayw-lang/Clavis/blob/main/README.md)
+- [Verbeterde versie (I)] (https://script.google.com/a/macros/fiorettileerling.nl/s/AKfycbxm4GWDQ_tTXKGkVh2WrCcytojZV_wRqTdDj1RgimdE0h4Qi3UY2QLiMU2Ws5wP77-Mrw/exec)
